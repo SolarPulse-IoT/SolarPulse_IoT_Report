@@ -4620,13 +4620,33 @@ Las siguientes consultas corresponden a operaciones implementadas en MongoDB par
 
 **SCRIPT DE CONSULTA REALIZADO**
 
-```javascript
+```Mongodb shell
 // Completar con el script ejecutado en MongoDB.
+
+use("SolarPulseIoT");
+
+db.instalaciones.find(
+  {
+    paneles: {
+      $elemMatch: {
+        orientacion: "Norte",
+        estado: "Optimo"
+      }
+    }
+  },
+  {
+    nombre: 1,
+    "paneles.$": 1
+  }
+);
 ```
 
 **RESULTADO OBTENIDO**
 
 <!-- Completar con el resultado obtenido de la ejecución. -->
+
+![Imagen resultado patron embedding](assets/Chapter-4/patron_embedding.png)
+
 
 #### Patrón Referencia (Referencing)
 
@@ -4634,13 +4654,41 @@ Las siguientes consultas corresponden a operaciones implementadas en MongoDB par
 
 **SCRIPT DE CONSULTA REALIZADO**
 
-```javascript
+```mongodb shell
 // Completar con el script ejecutado en MongoDB.
+
+use("SolarPulseIoT");
+
+db.usuarios.aggregate([
+  {
+    $lookup: {
+      from: "clientes",
+      localField: "cliente_id",
+      foreignField: "_id",
+      as: "detalles_cliente"
+    }
+  },
+  {
+    $project: {
+      nombre_completo: 1,
+      email: 1,
+      razon_social_cliente: {
+        $arrayElemAt: ["$detalles_cliente.razon_social", 0]
+      },
+      nro_documento_cliente: {
+        $arrayElemAt: ["$detalles_cliente.nro_documento", 0]
+      }
+    }
+  }
+]);
 ```
 
 **RESULTADO OBTENIDO**
 
 <!-- Completar con el resultado obtenido de la ejecución. -->
+
+![Imagen resultado patron referencing](assets/Chapter-4/patron_referencing.png)
+
 
 #### Patrón Referencia Extendida (Extended Reference)
 
@@ -4648,13 +4696,28 @@ Las siguientes consultas corresponden a operaciones implementadas en MongoDB par
 
 **SCRIPT DE CONSULTA REALIZADO**
 
-```javascript
+```mongodb shell
 // Completar con el script ejecutado en MongoDB.
+
+use("SolarPulseIoT");
+
+db.instalaciones.find(
+  {
+    "cliente.razon_social":
+      "Industrias Metalmecánicas VES S.A.C."
+  },
+  {
+    nombre: 1,
+    direccion: 1,
+    "cliente.razon_social": 1
+  }
+);
 ```
 
 **RESULTADO OBTENIDO**
 
 <!-- Completar con el resultado obtenido de la ejecución. -->
+![Imagen resultado patron extended reference](assets/Chapter-4/patron_extended_reference.png)
 
 #### Patrón Subconjunto (Subset)
 
@@ -4662,13 +4725,38 @@ Las siguientes consultas corresponden a operaciones implementadas en MongoDB par
 
 **SCRIPT DE CONSULTA REALIZADO**
 
-```javascript
+```mongodb shell
 // Completar con el script ejecutado en MongoDB.
+
+use("SolarPulseIoT");
+
+db.instalaciones.aggregate([
+  {
+    $match: {
+      "alertas_recientes.estado": "No leida"
+    }
+  },
+  {
+    $project: {
+      nombre: 1,
+      alertas_no_leidas: {
+        $filter: {
+          input: "$alertas_recientes",
+          as: "alerta",
+          cond: {
+            $eq: ["$$alerta.estado", "No leida"]
+          }
+        }
+      }
+    }
+  }
+]);
 ```
 
 **RESULTADO OBTENIDO**
 
 <!-- Completar con el resultado obtenido de la ejecución. -->
+![Imagen resultado patron subset](assets/Chapter-4/patron_subset.png)
 
 #### Consulta con Bucket Pattern ($unwind)
 
@@ -4676,13 +4764,38 @@ Las siguientes consultas corresponden a operaciones implementadas en MongoDB par
 
 **SCRIPT DE CONSULTA REALIZADO**
 
-```javascript
+```mongodb shell
 // Completar con el script ejecutado en MongoDB.
+
+use("SolarPulseIoT");
+
+db.mediciones.aggregate([
+  {
+    $unwind: "$lecturas"
+  },
+  {
+    $project: {
+      _id: 0,
+      sensor_id: 1,
+      panel_id: 1,
+      instalacion_id: 1,
+      timestamp_registro: "$lecturas.timestamp_registro",
+      voltaje_v: "$lecturas.voltaje_v",
+      temperatura_celda_c: "$lecturas.temperatura_celda_c"
+    }
+  },
+  {
+    $sort: {
+      timestamp_registro: 1
+    }
+  }
+]);
 ```
 
 **RESULTADO OBTENIDO**
 
 <!-- Completar con el resultado obtenido de la ejecución. -->
+![Imagen resultado patron bucket](assets/Chapter-4/consulta_bucket.png)
 
 #### Consulta de agregación con agrupación ($group)
 
@@ -4690,13 +4803,119 @@ Las siguientes consultas corresponden a operaciones implementadas en MongoDB par
 
 **SCRIPT DE CONSULTA REALIZADO**
 
-```javascript
+```mongodb shell
 // Completar con el script ejecutado en MongoDB.
+
+use("SolarPulseIoT");
+
+// 1. Obtener una orden existente como plantilla
+const plantilla = db.ordenes_mantenimiento.findOne();
+
+if (!plantilla) {
+  throw new Error(
+    "No existe una orden de mantenimiento para usar como plantilla."
+  );
+}
+
+// 2. Definir los costos de prueba
+const costosPrueba = [
+  {
+    mano_obra: 500,
+    materiales_repuestos: 300,
+    adicional_viaticos: 50,
+    costo_total: 850
+  },
+  {
+    mano_obra: 700,
+    materiales_repuestos: 400,
+    adicional_viaticos: 100,
+    costo_total: 1200
+  },
+  {
+    mano_obra: 400,
+    materiales_repuestos: 200,
+    adicional_viaticos: 50,
+    costo_total: 650
+  }
+];
+
+// 3. Crear documentos nuevos a partir de la plantilla
+const documentosPrueba = costosPrueba.map((costo, i) => {
+  const orden = structuredClone(plantilla);
+
+  // Identificador nuevo para no reemplazar la orden original
+  orden._id = new ObjectId();
+
+  // Marcador para identificar y eliminar los datos de prueba
+  orden.es_dato_prueba = true;
+  orden.nombre_prueba = "Consulta 6 - Orden " + (i + 1);
+
+  // Actualizar los valores del costo
+  orden.costo.mano_obra = costo.mano_obra;
+  orden.costo.materiales_repuestos = costo.materiales_repuestos;
+  orden.costo.adicional_viaticos = costo.adicional_viaticos;
+  orden.costo.costo_total = costo.costo_total;
+
+  return orden;
+});
+
+// 4. Insertar los documentos
+db.ordenes_mantenimiento.insertMany(documentosPrueba);
+
+// 5. Verificar las órdenes de prueba
+db.ordenes_mantenimiento.find(
+  { es_dato_prueba: true },
+  {
+    nombre_prueba: 1,
+    "costo.mano_obra": 1,
+    "costo.materiales_repuestos": 1,
+    "costo.adicional_viaticos": 1,
+    "costo.costo_total": 1
+  }
+);
+
+// 6. Ejecutar la consulta con los datos de prueba para validarla.
+
+use("SolarPulseIoT");
+
+db.ordenes_mantenimiento.aggregate([
+  {
+    $match: {
+      es_dato_prueba: true,
+      "costo.costo_total": {
+        $type: "number"
+      }
+    }
+  },
+  {
+    $group: {
+      _id: null,
+      cantidadOrdenes: {
+        $sum: 1
+      },
+      costoPromedioTotal: {
+        $avg: "$costo.costo_total"
+      },
+      costoMaximoTotal: {
+        $max: "$costo.costo_total"
+      }
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      cantidadOrdenes: 1,
+      costoPromedioTotal: 1,
+      costoMaximoTotal: 1
+    }
+  }
+]);
 ```
 
 **RESULTADO OBTENIDO**
 
 <!-- Completar con el resultado obtenido de la ejecución. -->
+![Imagen resultado consulta agregacion](assets/Chapter-4/consulta_agregar_agrupar.png)
 
 #### Consulta con operadores lógicos ($or)
 
@@ -4704,13 +4923,24 @@ Las siguientes consultas corresponden a operaciones implementadas en MongoDB par
 
 **SCRIPT DE CONSULTA REALIZADO**
 
-```javascript
+```mongodb shell
 // Completar con el script ejecutado en MongoDB.
+
+use("SolarPulseIoT");
+
+db.incidencias.find({
+  estado: "Abierta",
+  $or: [
+    { prioridad: "Alta" },
+    { prioridad: "Urgente" }
+  ]
+});
 ```
 
 **RESULTADO OBTENIDO**
 
 <!-- Completar con el resultado obtenido de la ejecución. -->
+![Imagen resultado consulta operadores lógicos](assets/Chapter-4/consulta_operador_logico.png)
 
 #### Consulta con proyección y ordenamiento (sort)
 
@@ -4718,13 +4948,28 @@ Las siguientes consultas corresponden a operaciones implementadas en MongoDB par
 
 **SCRIPT DE CONSULTA REALIZADO**
 
-```javascript
+```mongodb shell
 // Completar con el script ejecutado en MongoDB.
+
+use("SolarPulseIoT");
+
+db.tarifas.find(
+  {},
+  {
+    tipo_tarifa: 1,
+    costo_kwh: 1,
+    "distribuidora.nombre": 1,
+    _id: 0
+  }
+).sort({
+  costo_kwh: -1
+});
 ```
 
 **RESULTADO OBTENIDO**
 
 <!-- Completar con el resultado obtenido de la ejecución. -->
+![Imagen resultado consulta proteccion y ordenamiento](assets/Chapter-4/consulta_proyectar_ordenar.png)
 
 #### Consulta de conteo total (countDocuments)
 
@@ -4732,27 +4977,45 @@ Las siguientes consultas corresponden a operaciones implementadas en MongoDB par
 
 **SCRIPT DE CONSULTA REALIZADO**
 
-```javascript
+```mongodb shell
 // Completar con el script ejecutado en MongoDB.
+
+use("SolarPulseIoT");
+
+db.clientes.countDocuments({});
 ```
 
 **RESULTADO OBTENIDO**
 
 <!-- Completar con el resultado obtenido de la ejecución. -->
-
+![Imagen resultado consulta de conteo total](assets/Chapter-4/consulta_conteo_total.png)
 #### Consulta por coincidencia en objetos embebidos
 
 - **Objetivo:** Consultar los usuarios del sistema que posean el rol de `"Administrador"` consultando directamente el objeto embebido `rol`.
 
 **SCRIPT DE CONSULTA REALIZADO**
 
-```javascript
+```mongodb shell
 // Completar con el script ejecutado en MongoDB.
+
+use("SolarPulseIoT");
+
+db.usuarios.find(
+  {
+    "rol.nombre_rol": "Administrador"
+  },
+  {
+    nombre_completo: 1,
+    email: 1,
+    "rol.nombre_rol": 1
+  }
+);
 ```
 
 **RESULTADO OBTENIDO**
 
 <!-- Completar con el resultado obtenido de la ejecución. -->
+![Imagen resultado consulta de coincidencias en embedding](assets/Chapter-4/consulta_coincidence_enbedding.png)
 
 
 # CONCLUSIONES
