@@ -1357,22 +1357,3402 @@ La parte superior representa la cadena operativa ante una falla: una anomalía d
 
 ## 4.3. Scripts de creación de la base de datos
 
+En esta sección se presentan los scripts SQL utilizados para la creación e implementación de la base de datos relacional del sistema. Estos permiten definir la estructura de las tablas, sus atributos, tipos de datos y relaciones mediante claves primarias y foráneas. Asimismo, se incluyen las instrucciones necesarias para la carga de datos, garantizando la integridad y consistencia de la información almacenada.
 
 ### 4.3.1. Scripts de creación y carga de datos de la base de datos relacional
 
+***Scripts de creación de la datos a la base de datos en SQL Server***
+
+```SQL server
+
+CREATE DATABASE SolarPulseIoT
+GO
+
+USE SolarPulseIoT
+GO
+
+CREATE TABLE Actividad_mantenimiento
+(
+  id_actividad_manten INT           NOT NULL IDENTITY(1,1),
+  descripcion_tarea   NVARCHAR(500) NOT NULL,
+  tiempo_estimado_min INT           NOT NULL,
+  tiempo_real_min     INT          ,
+  resultado           NVARCHAR(30)  ,
+  observaciones       NVARCHAR(500),
+  id_orden_manten     INT           NOT NULL,
+  id_tecnico          INT           NOT NULL,
+  CONSTRAINT PK_Actividad_mantenimiento PRIMARY KEY (id_actividad_manten)
+)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Actividad_mantenimiento', 'column', 'id_actividad_manten'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Exitosa | Incompleta | Requiere segunda visita', 'schema', 'dbo', 'table', 'Actividad_mantenimiento', 'column', 'resultado'
+GO
+
+CREATE TABLE Alerta
+(
+  id_alerta        INT           NOT NULL IDENTITY(1,1),
+  fecha_generacion DATETIME2(0)  NOT NULL,
+  mensaje          NVARCHAR(500) NOT NULL,
+  recomendacion    NVARCHAR(300),
+  canal_envio      NVARCHAR(20)   NOT NULL,
+  estado           NVARCHAR(20)   NOT NULL DEFAULT N'No leida',
+  id_anomalia      INT           NOT NULL,
+  CONSTRAINT PK_Alerta PRIMARY KEY (id_alerta)
+)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Alerta', 'column', 'id_alerta'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Lenguaje no técnico', 'schema', 'dbo', 'table', 'Alerta', 'column', 'mensaje'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'SMS | Correo | Webhook | Push | WhatsApp', 'schema', 'dbo', 'table', 'Alerta', 'column', 'canal_envio'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'No leida | Atendida | Silenciada', 'schema', 'dbo', 'table', 'Alerta', 'column', 'estado'
+GO
+
+CREATE TABLE Anomalia
+(
+  id_anomalia     INT           NOT NULL IDENTITY(1,1),
+  fecha_deteccion DATETIME2(0)  NOT NULL,
+  tipo_anomalia   NVARCHAR(40)   NOT NULL,
+  valor_esperado  DECIMAL(10,3) NOT NULL,
+  valor_leido     DECIMAL(10,3) NOT NULL,
+  severidad       NVARCHAR(10)   NOT NULL,
+  id_sensor_iot   INT           NOT NULL,
+  CONSTRAINT PK_Anomalia PRIMARY KEY (id_anomalia)
+)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Anomalia', 'column', 'id_anomalia'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Hotspot | Sombreado | Degradacion | Circuito abierto', 'schema', 'dbo', 'table', 'Anomalia', 'column', 'tipo_anomalia'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Baja | Media | Alta | Critica', 'schema', 'dbo', 'table', 'Anomalia', 'column', 'severidad'
+GO
+
+CREATE TABLE Cliente
+(
+  id_cliente        INT           NOT NULL IDENTITY(1,1),
+  razon_social      NVARCHAR(150) NOT NULL,
+  tipo_documento    NVARCHAR(10)   NOT NULL DEFAULT N'RUC',
+  nro_documento     NVARCHAR(15)   NOT NULL,
+  direccion_fiscal  NVARCHAR(200),
+  telefono_contacto NVARCHAR(15)  ,
+  email_contacto    NVARCHAR(150),
+  CONSTRAINT PK_Cliente PRIMARY KEY (id_cliente)
+)
+GO
+
+ALTER TABLE Cliente
+  ADD CONSTRAINT UQ_Cliente_nro_documento UNIQUE (nro_documento)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Cliente', 'column', 'id_cliente'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'RUC | DNI | CE', 'schema', 'dbo', 'table', 'Cliente', 'column', 'tipo_documento'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE. RUC (11) o DNI (8)', 'schema', 'dbo', 'table', 'Cliente', 'column', 'nro_documento'
+GO
+
+CREATE TABLE Consumo_energia
+(
+  id_consumo            BIGINT        NOT NULL IDENTITY(1,1),
+  fecha_hora            DATETIME2(0)  NOT NULL,
+  intervalo_min         SMALLINT      NOT NULL DEFAULT 15,
+  energia_consumida_kwh DECIMAL(10,4) NOT NULL,
+  id_instalacion        INT           NOT NULL,
+  CONSTRAINT PK_Consumo_energia PRIMARY KEY (id_consumo)
+)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Consumo_energia', 'column', 'id_consumo'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Inicio del intervalo', 'schema', 'dbo', 'table', 'Consumo_energia', 'column', 'fecha_hora'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  '15 | 30 | 60', 'schema', 'dbo', 'table', 'Consumo_energia', 'column', 'intervalo_min'
+GO
+
+CREATE TABLE Costo_mantenimiento
+(
+  id_costo_manten            INT           NOT NULL IDENTITY(1,1),
+  costo_mano_obra            DECIMAL(12,2) NOT NULL DEFAULT 0,
+  costo_materiales_repuestos DECIMAL(12,2) NOT NULL DEFAULT 0,
+  costo_adicional_viaticos   DECIMAL(12,2) NOT NULL DEFAULT 0,
+  moneda                     CHAR(3)       NOT NULL DEFAULT 'PEN',
+  fecha_registro_costo       DATETIME2(0)  NOT NULL,
+  id_orden_manten            INT           NOT NULL,
+  CONSTRAINT PK_Costo_mantenimiento PRIMARY KEY (id_costo_manten)
+)
+GO
+
+ALTER TABLE Costo_mantenimiento
+  ADD CONSTRAINT UQ_Costo_mantenimiento_id_orden_manten UNIQUE (id_orden_manten)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Costo_mantenimiento', 'column', 'id_costo_manten'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE (1 liquidación por orden)', 'schema', 'dbo', 'table', 'Costo_mantenimiento', 'column', 'id_orden_manten'
+GO
+
+CREATE TABLE Detalle_presupuesto
+(
+  id_detalle_presupuesto INT           NOT NULL IDENTITY(1,1),
+  cantidad               DECIMAL(10,2) NOT NULL,
+  precio_unitario        DECIMAL(10,2) NOT NULL,
+  id_orden_manten        INT           NOT NULL,
+  id_repuesto            INT           NOT NULL,
+  CONSTRAINT PK_Detalle_presupuesto PRIMARY KEY (id_detalle_presupuesto)
+)
+GO
+
+ALTER TABLE Detalle_presupuesto
+  ADD CONSTRAINT UQ_Detalle_presupuesto_orden_repuesto UNIQUE (id_orden_manten, id_repuesto)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Detalle_presupuesto', 'column', 'id_detalle_presupuesto'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Precio pactado en la orden (histórico)', 'schema', 'dbo', 'table', 'Detalle_presupuesto', 'column', 'precio_unitario'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE', 'schema', 'dbo', 'table', 'Detalle_presupuesto', 'column', 'id_orden_manten'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE', 'schema', 'dbo', 'table', 'Detalle_presupuesto', 'column', 'id_repuesto'
+GO
+
+CREATE TABLE Distribuidora
+(
+  id_distribuidora INT          NOT NULL IDENTITY(1,1),
+  nombre           NVARCHAR(50) NOT NULL,
+  CONSTRAINT PK_Distribuidora PRIMARY KEY (id_distribuidora)
+)
+GO
+
+ALTER TABLE Distribuidora
+  ADD CONSTRAINT UQ_Distribuidora_nombre UNIQUE (nombre)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Distribuidora', 'column', 'id_distribuidora'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE.}', 'schema', 'dbo', 'table', 'Distribuidora', 'column', 'nombre'
+GO
+
+CREATE TABLE Especialidad
+(
+  id_especialidad INT           NOT NULL IDENTITY(1,1),
+  nombre          NVARCHAR(100) NOT NULL,
+  CONSTRAINT PK_Especialidad PRIMARY KEY (id_especialidad)
+)
+GO
+
+ALTER TABLE Especialidad
+  ADD CONSTRAINT UQ_Especialidad_nombre UNIQUE (nombre)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Especialidad', 'column', 'id_especialidad'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE.', 'schema', 'dbo', 'table', 'Especialidad', 'column', 'nombre'
+GO
+
+CREATE TABLE Factor_emision
+(
+  id_factor_emision INT           NOT NULL IDENTITY(1,1),
+  nombre_red        NVARCHAR(100) NOT NULL,
+  kg_co2_kwh        DECIMAL(6,4)  NOT NULL,
+  anio_vigencia     SMALLINT      NOT NULL,
+  CONSTRAINT PK_Factor_emision PRIMARY KEY (id_factor_emision)
+)
+GO
+
+ALTER TABLE Factor_emision
+  ADD CONSTRAINT UQ_Factor_emision_nombre_red UNIQUE (nombre_red)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Factor_emision', 'column', 'id_factor_emision'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE', 'schema', 'dbo', 'table', 'Factor_emision', 'column', 'nombre_red'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'kg CO2 por kWh', 'schema', 'dbo', 'table', 'Factor_emision', 'column', 'kg_co2_kwh'
+GO
+
+CREATE TABLE Incidencia
+(
+  id_incidencia         INT           NOT NULL IDENTITY(1,1),
+  titulo                NVARCHAR(100) NOT NULL,
+  descripcion_detallada NVARCHAR(150),
+  prioridad             NVARCHAR(10)   NOT NULL DEFAULT N'Media',
+  estado                NVARCHAR(20)   NOT NULL DEFAULT N'Abierta',
+  fecha_apertura        DATETIME2(0)  NOT NULL,
+  fecha_cierre          DATETIME2(0) ,
+  tiempo_inactivo_min   INT          ,
+  perdida_estimada_pen  DECIMAL(12,2),
+  id_alerta             INT           NOT NULL,
+  CONSTRAINT PK_Incidencia PRIMARY KEY (id_incidencia)
+)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Incidencia', 'column', 'id_incidencia'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Baja | Media | Alta | Urgente', 'schema', 'dbo', 'table', 'Incidencia', 'column', 'prioridad'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Abierta | En diagnostico | En mantenimiento | Resuelta | Cerrada', 'schema', 'dbo', 'table', 'Incidencia', 'column', 'estado'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'NULL mientras esté abierta', 'schema', 'dbo', 'table', 'Incidencia', 'column', 'fecha_cierre'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Pérdida económica estimada en soles', 'schema', 'dbo', 'table', 'Incidencia', 'column', 'perdida_estimada_pen'
+GO
+
+CREATE TABLE Instalacion
+(
+  id_instalacion         INT           NOT NULL IDENTITY(1,1),
+  nombre                 NVARCHAR(100) NOT NULL,
+  ubicacion_lat          DECIMAL(10,7) NOT NULL,
+  ubicacion_long         DECIMAL(10,7) NOT NULL,
+  direccion              NVARCHAR(250),
+  capacidad_nominal_kw   DECIMAL(10,2) NOT NULL,
+  fecha_puesta_marcha    DATE          NOT NULL,
+  estado_operativo       NVARCHAR(30)   NOT NULL DEFAULT N'Operativa',
+  id_cliente             INT           NOT NULL,
+  id_tarifa              INT          ,
+  potencia_contratada_kw DECIMAL(8,2) ,
+  id_factor_emision      INT          ,
+  CONSTRAINT PK_Instalacion PRIMARY KEY (id_instalacion)
+)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Instalacion', 'column', 'id_instalacion'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'kWp', 'schema', 'dbo', 'table', 'Instalacion', 'column', 'capacidad_nominal_kw'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Operativa | En mantenimiento parcial | Fuera de servicio', 'schema', 'dbo', 'table', 'Instalacion', 'column', 'estado_operativo'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Del contrato con la distribuidora', 'schema', 'dbo', 'table', 'Instalacion', 'column', 'potencia_contratada_kw'
+GO
+
+CREATE TABLE Medicion
+(
+  id_medicion         BIGINT       NOT NULL IDENTITY(1,1),
+  timestamp_registro  DATETIME2(3) NOT NULL,
+  voltaje_v           DECIMAL(8,3) NOT NULL,
+  corriente_a         DECIMAL(8,3) NOT NULL,
+  temperatura_celda_c DECIMAL(5,2),
+  irradiancia_w_m2    DECIMAL(7,2),
+  id_sensor_iot       INT          NOT NULL,
+  CONSTRAINT PK_Medicion PRIMARY KEY (id_medicion)
+)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Medicion', 'column', 'id_medicion'
+GO
+
+CREATE TABLE Modelo_panel
+(
+  id_modelo_panel    INT          NOT NULL IDENTITY(1,1),
+  marca              NVARCHAR(50) NOT NULL,
+  modelo             NVARCHAR(50) NOT NULL,
+  potencia_nominal_w DECIMAL(8,2) NOT NULL,
+  CONSTRAINT PK_Modelo_panel PRIMARY KEY (id_modelo_panel)
+)
+GO
+
+ALTER TABLE Modelo_panel
+  ADD CONSTRAINT UQ_Modelo_panel_marca_modelo UNIQUE (marca, modelo)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Modelo_panel', 'column', 'id_modelo_panel'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE junto con modelo', 'schema', 'dbo', 'table', 'Modelo_panel', 'column', 'marca'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE junto con marca', 'schema', 'dbo', 'table', 'Modelo_panel', 'column', 'modelo'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Wp de fábrica', 'schema', 'dbo', 'table', 'Modelo_panel', 'column', 'potencia_nominal_w'
+GO
+
+CREATE TABLE Orden_mantenimiento
+(
+  id_orden_manten    INT         NOT NULL IDENTITY(1,1),
+  tipo_mantenimiento NVARCHAR(20) NOT NULL,
+  fecha_programada   DATE        NOT NULL,
+  fecha_ejecucion    DATE       ,
+  estado             NVARCHAR(20) NOT NULL DEFAULT N'Pendiente',
+  id_incidencia      INT         NOT NULL,
+  id_tecnico         INT         NOT NULL,
+  CONSTRAINT PK_Orden_mantenimiento PRIMARY KEY (id_orden_manten)
+)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Orden_mantenimiento', 'column', 'id_orden_manten'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Preventivo | Correctivo | Predictivo | Limpieza', 'schema', 'dbo', 'table', 'Orden_mantenimiento', 'column', 'tipo_mantenimiento'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'NULL hasta ejecutarse', 'schema', 'dbo', 'table', 'Orden_mantenimiento', 'column', 'fecha_ejecucion'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Pendiente | Asignada | En progreso | Completada | Cancelada', 'schema', 'dbo', 'table', 'Orden_mantenimiento', 'column', 'estado'
+GO
+
+CREATE TABLE Panel_Solar
+(
+  id_panel_solar     INT          NOT NULL IDENTITY(1,1),
+  codigo_serie       NVARCHAR(50)  NOT NULL,
+  angulo_inclinacion DECIMAL(5,2) NOT NULL,
+  orientacion        NVARCHAR(10) ,
+  estado             NVARCHAR(20)  NOT NULL DEFAULT N'Optimo',
+  id_instalacion     INT          NOT NULL,
+  id_modelo_panel    INT          NOT NULL,
+  CONSTRAINT PK_Panel_Solar PRIMARY KEY (id_panel_solar)
+)
+GO
+
+ALTER TABLE Panel_Solar
+  ADD CONSTRAINT UQ_Panel_Solar_codigo_serie UNIQUE (codigo_serie)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Panel_Solar', 'column', 'id_panel_solar'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE', 'schema', 'dbo', 'table', 'Panel_Solar', 'column', 'codigo_serie'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Grados', 'schema', 'dbo', 'table', 'Panel_Solar', 'column', 'angulo_inclinacion'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Norte | Sur | Este | Oeste', 'schema', 'dbo', 'table', 'Panel_Solar', 'column', 'orientacion'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Optimo | Degradado | Danado | Desconectado', 'schema', 'dbo', 'table', 'Panel_Solar', 'column', 'estado'
+GO
+
+CREATE TABLE Permiso
+(
+  id_permiso  INT           NOT NULL IDENTITY(1,1),
+  codigo      NVARCHAR(50)   NOT NULL,
+  descripcion NVARCHAR(200),
+  CONSTRAINT PK_Permiso PRIMARY KEY (id_permiso)
+)
+GO
+
+ALTER TABLE Permiso
+  ADD CONSTRAINT UQ_Permiso_codigo UNIQUE (codigo)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Permiso', 'column', 'id_permiso'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE', 'schema', 'dbo', 'table', 'Permiso', 'column', 'codigo'
+GO
+
+CREATE TABLE Repuesto
+(
+  id_repuesto             INT           NOT NULL IDENTITY(1,1),
+  codigo_sku              NVARCHAR(50)   NOT NULL,
+  nombre                  NVARCHAR(100) NOT NULL,
+  stock_actual            INT           NOT NULL DEFAULT 0,
+  costo_unitario_estandar DECIMAL(10,2) NOT NULL,
+  CONSTRAINT PK_Repuesto PRIMARY KEY (id_repuesto)
+)
+GO
+
+ALTER TABLE Repuesto
+  ADD CONSTRAINT UQ_Repuesto_codigo_sku UNIQUE (codigo_sku)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Repuesto', 'column', 'id_repuesto'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE', 'schema', 'dbo', 'table', 'Repuesto', 'column', 'codigo_sku'
+GO
+
+CREATE TABLE Rol
+(
+  id_rol      INT           NOT NULL IDENTITY(1,1),
+  nombre_rol  NVARCHAR(50)   NOT NULL,
+  descripcion NVARCHAR(200),
+  CONSTRAINT PK_Rol PRIMARY KEY (id_rol)
+)
+GO
+
+ALTER TABLE Rol
+  ADD CONSTRAINT UQ_Rol_nombre_rol UNIQUE (nombre_rol)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Rol', 'column', 'id_rol'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE', 'schema', 'dbo', 'table', 'Rol', 'column', 'nombre_rol'
+GO
+
+CREATE TABLE Rol_Permiso
+(
+  id_rol     INT NOT NULL,
+  id_permiso INT NOT NULL,
+  CONSTRAINT PK_Rol_Permiso PRIMARY KEY (id_rol, id_permiso)
+)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK compuesta, FK', 'schema', 'dbo', 'table', 'Rol_Permiso', 'column', 'id_rol'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK compuesta, FK', 'schema', 'dbo', 'table', 'Rol_Permiso', 'column', 'id_permiso'
+GO
+
+CREATE TABLE Sensor_iot
+(
+  id_sensor_iot           INT         NOT NULL IDENTITY(1,1),
+  identificador_hardware  NVARCHAR(50) NOT NULL,
+  mac_address             NVARCHAR(17) NOT NULL,
+  tipo_sensor             NVARCHAR(30) NOT NULL,
+  frecuencia_muestreo_seg INT         NOT NULL,
+  estado_conexion         NVARCHAR(20) NOT NULL DEFAULT N'Online',
+  id_panel_solar          INT         NOT NULL,
+  CONSTRAINT PK_Sensor_iot PRIMARY KEY (id_sensor_iot)
+)
+GO
+
+ALTER TABLE Sensor_iot
+  ADD CONSTRAINT UQ_Sensor_iot_identificador_hardware UNIQUE (identificador_hardware)
+GO
+
+ALTER TABLE Sensor_iot
+  ADD CONSTRAINT UQ_Sensor_iot_mac_address UNIQUE (mac_address)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Sensor_iot', 'column', 'id_sensor_iot'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE', 'schema', 'dbo', 'table', 'Sensor_iot', 'column', 'identificador_hardware'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE', 'schema', 'dbo', 'table', 'Sensor_iot', 'column', 'mac_address'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Online | Offline | Bateria baja', 'schema', 'dbo', 'table', 'Sensor_iot', 'column', 'estado_conexion'
+GO
+
+CREATE TABLE Tarifa_electrica
+(
+  id_tarifa        INT          NOT NULL IDENTITY(1,1),
+  tipo_tarifa      NVARCHAR(10)  NOT NULL,
+  costo_kwh        DECIMAL(8,4) NOT NULL,
+  moneda           CHAR(3)      NOT NULL DEFAULT 'PEN',
+  id_distribuidora INT          NOT NULL,
+  CONSTRAINT PK_Tarifa_electrica PRIMARY KEY (id_tarifa)
+)
+GO
+
+ALTER TABLE Tarifa_electrica
+  ADD CONSTRAINT UQ_Tarifa_electrica_tipo_distribuidora UNIQUE (tipo_tarifa, id_distribuidora)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Tarifa_electrica', 'column', 'id_tarifa'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'BT5A | BT5B | ... (UNIQUE con id_distribuidora)', 'schema', 'dbo', 'table', 'Tarifa_electrica', 'column', 'tipo_tarifa'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Costo por kWh', 'schema', 'dbo', 'table', 'Tarifa_electrica', 'column', 'costo_kwh'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE', 'schema', 'dbo', 'table', 'Tarifa_electrica', 'column', 'id_distribuidora'
+GO
+
+CREATE TABLE Tecnico
+(
+  id_tecnico            INT          NOT NULL IDENTITY(1,1),
+  codigo_empleado       NVARCHAR(20)  NOT NULL,
+  disponibilidad        NVARCHAR(20)  NOT NULL DEFAULT N'Disponible',
+  calificacion_promedio DECIMAL(3,2),
+  id_usuario            INT          NOT NULL,
+  CONSTRAINT PK_Tecnico PRIMARY KEY (id_tecnico)
+)
+GO
+
+ALTER TABLE Tecnico
+  ADD CONSTRAINT UQ_Tecnico_codigo_empleado UNIQUE (codigo_empleado)
+GO
+
+ALTER TABLE Tecnico
+  ADD CONSTRAINT UQ_Tecnico_id_usuario UNIQUE (id_usuario)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Tecnico', 'column', 'id_tecnico'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE', 'schema', 'dbo', 'table', 'Tecnico', 'column', 'codigo_empleado'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Disponible | En ruta | En servicio | De baja', 'schema', 'dbo', 'table', 'Tecnico', 'column', 'disponibilidad'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  '0.00 - 5.00', 'schema', 'dbo', 'table', 'Tecnico', 'column', 'calificacion_promedio'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE (relación 1:1)', 'schema', 'dbo', 'table', 'Tecnico', 'column', 'id_usuario'
+GO
+
+CREATE TABLE Tecnico_Especialidad
+(
+  id_tecnico      INT NOT NULL,
+  id_especialidad INT NOT NULL,
+  CONSTRAINT PK_Tecnico_Especialidad PRIMARY KEY (id_tecnico, id_especialidad)
+)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK compuesta, FK', 'schema', 'dbo', 'table', 'Tecnico_Especialidad', 'column', 'id_tecnico'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK compuesta, FK', 'schema', 'dbo', 'table', 'Tecnico_Especialidad', 'column', 'id_especialidad'
+GO
+
+CREATE TABLE Usuario
+(
+  id_usuario        INT           NOT NULL IDENTITY(1,1),
+  nombre_completo   NVARCHAR(100) NOT NULL,
+  email             NVARCHAR(150) NOT NULL,
+  password_hash     NVARCHAR(255)  NOT NULL,
+  telefono          NVARCHAR(15)  ,
+  estado            NVARCHAR(15)  NOT NULL CONSTRAINT DF_Usuario_estado DEFAULT N'Activo',
+  intentos_fallidos INT           NOT NULL DEFAULT 0,
+  id_rol            INT           NOT NULL,
+  id_cliente        INT           NOT NULL,
+  CONSTRAINT PK_Usuario PRIMARY KEY (id_usuario)
+)
+GO
+
+ALTER TABLE Usuario
+  ADD CONSTRAINT UQ_Usuario_email UNIQUE (email)
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'PK, IDENTITY(1,1)', 'schema', 'dbo', 'table', 'Usuario', 'column', 'id_usuario'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'UNIQUE (login)', 'schema', 'dbo', 'table', 'Usuario', 'column', 'email'
+GO
+
+EXECUTE sys.sp_addextendedproperty 'MS_Description',
+  'Activo | Suspendido | Inactivo', 'schema', 'dbo', 'table', 'Usuario', 'column', 'estado'
+GO
+
+ALTER TABLE Usuario
+  ADD CONSTRAINT FK_Rol_TO_Usuario
+    FOREIGN KEY (id_rol)
+    REFERENCES Rol (id_rol)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Instalacion
+  ADD CONSTRAINT FK_Cliente_TO_Instalacion
+    FOREIGN KEY (id_cliente)
+    REFERENCES Cliente (id_cliente)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Panel_Solar
+  ADD CONSTRAINT FK_Instalacion_TO_Panel_Solar
+    FOREIGN KEY (id_instalacion)
+    REFERENCES Instalacion (id_instalacion)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Medicion
+  ADD CONSTRAINT FK_Sensor_iot_TO_Medicion
+    FOREIGN KEY (id_sensor_iot)
+    REFERENCES Sensor_iot (id_sensor_iot)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Alerta
+  ADD CONSTRAINT FK_Anomalia_TO_Alerta
+    FOREIGN KEY (id_anomalia)
+    REFERENCES Anomalia (id_anomalia)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Incidencia
+  ADD CONSTRAINT FK_Alerta_TO_Incidencia
+    FOREIGN KEY (id_alerta)
+    REFERENCES Alerta (id_alerta)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Orden_mantenimiento
+  ADD CONSTRAINT FK_Incidencia_TO_Orden_mantenimiento
+    FOREIGN KEY (id_incidencia)
+    REFERENCES Incidencia (id_incidencia)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Tecnico
+  ADD CONSTRAINT FK_Usuario_TO_Tecnico
+    FOREIGN KEY (id_usuario)
+    REFERENCES Usuario (id_usuario)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Actividad_mantenimiento
+  ADD CONSTRAINT FK_Orden_mantenimiento_TO_Actividad_mantenimiento
+    FOREIGN KEY (id_orden_manten)
+    REFERENCES Orden_mantenimiento (id_orden_manten)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Actividad_mantenimiento
+  ADD CONSTRAINT FK_Tecnico_TO_Actividad_mantenimiento
+    FOREIGN KEY (id_tecnico)
+    REFERENCES Tecnico (id_tecnico)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Costo_mantenimiento
+  ADD CONSTRAINT FK_Orden_mantenimiento_TO_Costo_mantenimiento
+    FOREIGN KEY (id_orden_manten)
+    REFERENCES Orden_mantenimiento (id_orden_manten)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Detalle_presupuesto
+  ADD CONSTRAINT FK_Orden_mantenimiento_TO_Detalle_presupuesto
+    FOREIGN KEY (id_orden_manten)
+    REFERENCES Orden_mantenimiento (id_orden_manten)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Detalle_presupuesto
+  ADD CONSTRAINT FK_Repuesto_TO_Detalle_presupuesto
+    FOREIGN KEY (id_repuesto)
+    REFERENCES Repuesto (id_repuesto)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Sensor_iot
+  ADD CONSTRAINT FK_Panel_Solar_TO_Sensor_iot
+    FOREIGN KEY (id_panel_solar)
+    REFERENCES Panel_Solar (id_panel_solar)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Usuario
+  ADD CONSTRAINT FK_Cliente_TO_Usuario
+    FOREIGN KEY (id_cliente)
+    REFERENCES Cliente (id_cliente)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Instalacion
+  ADD CONSTRAINT FK_Tarifa_electrica_TO_Instalacion
+    FOREIGN KEY (id_tarifa)
+    REFERENCES Tarifa_electrica (id_tarifa)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Consumo_energia
+  ADD CONSTRAINT FK_Instalacion_TO_Consumo_energia
+    FOREIGN KEY (id_instalacion)
+    REFERENCES Instalacion (id_instalacion)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Anomalia
+  ADD CONSTRAINT FK_Sensor_iot_TO_Anomalia
+    FOREIGN KEY (id_sensor_iot)
+    REFERENCES Sensor_iot (id_sensor_iot)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Orden_mantenimiento
+  ADD CONSTRAINT FK_Tecnico_TO_Orden_mantenimiento
+    FOREIGN KEY (id_tecnico)
+    REFERENCES Tecnico (id_tecnico)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Rol_Permiso
+  ADD CONSTRAINT FK_Rol_TO_Rol_Permiso
+    FOREIGN KEY (id_rol)
+    REFERENCES Rol (id_rol)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Rol_Permiso
+  ADD CONSTRAINT FK_Permiso_TO_Rol_Permiso
+    FOREIGN KEY (id_permiso)
+    REFERENCES Permiso (id_permiso)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Tecnico_Especialidad
+  ADD CONSTRAINT FK_Tecnico_TO_Tecnico_Especialidad
+    FOREIGN KEY (id_tecnico)
+    REFERENCES Tecnico (id_tecnico)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Tecnico_Especialidad
+  ADD CONSTRAINT FK_Especialidad_TO_Tecnico_Especialidad
+    FOREIGN KEY (id_especialidad)
+    REFERENCES Especialidad (id_especialidad)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Panel_Solar
+  ADD CONSTRAINT FK_Modelo_panel_TO_Panel_Solar
+    FOREIGN KEY (id_modelo_panel)
+    REFERENCES Modelo_panel (id_modelo_panel)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Tarifa_electrica
+  ADD CONSTRAINT FK_Distribuidora_TO_Tarifa_electrica
+    FOREIGN KEY (id_distribuidora)
+    REFERENCES Distribuidora (id_distribuidora)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+ALTER TABLE Instalacion
+  ADD CONSTRAINT FK_Factor_emision_TO_Instalacion
+    FOREIGN KEY (id_factor_emision)
+    REFERENCES Factor_emision (id_factor_emision)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+GO
+
+
+/* ============================================================
+   RESTRICCIONES CHECK
+   Validan dominios y rangos documentados en el modelo.
+   ============================================================ */
+
+ALTER TABLE Actividad_mantenimiento ADD
+    CONSTRAINT CK_Actividad_tiempos CHECK
+      (tiempo_estimado_min >= 0 AND (tiempo_real_min IS NULL OR tiempo_real_min >= 0)),
+    CONSTRAINT CK_Actividad_resultado CHECK
+      (resultado IS NULL OR resultado IN (N'Exitosa', N'Incompleta', N'Requiere segunda visita'));
+GO
+
+ALTER TABLE Alerta ADD
+    CONSTRAINT CK_Alerta_canal CHECK
+      (canal_envio IN (N'SMS', N'Correo', N'Webhook', N'Push', N'WhatsApp')),
+    CONSTRAINT CK_Alerta_estado CHECK
+      (estado IN (N'No leida', N'Atendida', N'Silenciada'));
+GO
+
+ALTER TABLE Anomalia ADD
+    CONSTRAINT CK_Anomalia_tipo CHECK
+      (tipo_anomalia IN (N'Hotspot', N'Sombreado', N'Degradacion', N'Circuito abierto')),
+    CONSTRAINT CK_Anomalia_severidad CHECK
+      (severidad IN (N'Baja', N'Media', N'Alta', N'Critica'));
+GO
+
+ALTER TABLE Cliente ADD
+    CONSTRAINT CK_Cliente_tipo_documento CHECK
+      (tipo_documento IN (N'RUC', N'DNI', N'CE'));
+GO
+
+ALTER TABLE Consumo_energia ADD
+    CONSTRAINT CK_Consumo_intervalo CHECK (intervalo_min IN (15, 30, 60)),
+    CONSTRAINT CK_Consumo_energia CHECK (energia_consumida_kwh >= 0);
+GO
+
+ALTER TABLE Costo_mantenimiento ADD
+    CONSTRAINT CK_Costo_mantenimiento_valores CHECK
+      (costo_mano_obra >= 0 AND costo_materiales_repuestos >= 0
+       AND costo_adicional_viaticos >= 0);
+GO
+
+ALTER TABLE Detalle_presupuesto ADD
+    CONSTRAINT CK_Detalle_presupuesto_valores CHECK
+      (cantidad > 0 AND precio_unitario >= 0);
+GO
+
+ALTER TABLE Factor_emision ADD
+    CONSTRAINT CK_Factor_emision_valores CHECK
+      (kg_co2_kwh >= 0 AND anio_vigencia >= 2000);
+GO
+
+ALTER TABLE Incidencia ADD
+    CONSTRAINT CK_Incidencia_prioridad CHECK
+      (prioridad IN (N'Baja', N'Media', N'Alta', N'Urgente')),
+    CONSTRAINT CK_Incidencia_estado CHECK
+      (estado IN (N'Abierta', N'En diagnostico', N'En mantenimiento', N'Resuelta', N'Cerrada')),
+    CONSTRAINT CK_Incidencia_fechas CHECK
+      (fecha_cierre IS NULL OR fecha_cierre >= fecha_apertura),
+    CONSTRAINT CK_Incidencia_tiempos_perdida CHECK
+      ((tiempo_inactivo_min IS NULL OR tiempo_inactivo_min >= 0)
+       AND (perdida_estimada_pen IS NULL OR perdida_estimada_pen >= 0));
+GO
+
+ALTER TABLE Instalacion ADD
+    CONSTRAINT CK_Instalacion_latitud CHECK (ubicacion_lat BETWEEN -90 AND 90),
+    CONSTRAINT CK_Instalacion_longitud CHECK (ubicacion_long BETWEEN -180 AND 180),
+    CONSTRAINT CK_Instalacion_capacidad CHECK (capacidad_nominal_kw > 0),
+    CONSTRAINT CK_Instalacion_potencia_contratada CHECK
+      (potencia_contratada_kw IS NULL OR potencia_contratada_kw > 0),
+    CONSTRAINT CK_Instalacion_estado CHECK
+      (estado_operativo IN (N'Operativa', N'En mantenimiento parcial', N'Fuera de servicio'));
+GO
+
+ALTER TABLE Medicion ADD
+    CONSTRAINT CK_Medicion_valores CHECK
+      (voltaje_v >= 0 AND corriente_a >= 0
+       AND (irradiancia_w_m2 IS NULL OR irradiancia_w_m2 >= 0));
+GO
+
+ALTER TABLE Modelo_panel ADD
+    CONSTRAINT CK_Modelo_panel_potencia CHECK (potencia_nominal_w > 0);
+GO
+
+ALTER TABLE Orden_mantenimiento ADD
+    CONSTRAINT CK_Orden_tipo CHECK
+      (tipo_mantenimiento IN (N'Preventivo', N'Correctivo', N'Predictivo', N'Limpieza')),
+    CONSTRAINT CK_Orden_estado CHECK
+      (estado IN (N'Pendiente', N'Asignada', N'En progreso', N'Completada', N'Cancelada'));
+GO
+
+ALTER TABLE Panel_Solar ADD
+    CONSTRAINT CK_Panel_angulo CHECK (angulo_inclinacion BETWEEN 0 AND 90),
+    CONSTRAINT CK_Panel_orientacion CHECK
+      (orientacion IS NULL OR orientacion IN (N'Norte', N'Sur', N'Este', N'Oeste')),
+    CONSTRAINT CK_Panel_estado CHECK
+      (estado IN (N'Optimo', N'Degradado', N'Danado', N'Desconectado'));
+GO
+
+ALTER TABLE Repuesto ADD
+    CONSTRAINT CK_Repuesto_stock CHECK (stock_actual >= 0),
+    CONSTRAINT CK_Repuesto_costo CHECK (costo_unitario_estandar >= 0);
+GO
+
+ALTER TABLE Sensor_iot ADD
+    CONSTRAINT CK_Sensor_frecuencia CHECK (frecuencia_muestreo_seg > 0),
+    CONSTRAINT CK_Sensor_estado CHECK
+      (estado_conexion IN (N'Online', N'Offline', N'Bateria baja'));
+GO
+
+ALTER TABLE Tarifa_electrica ADD
+    CONSTRAINT CK_Tarifa_costo CHECK (costo_kwh >= 0);
+GO
+
+ALTER TABLE Tecnico ADD
+    CONSTRAINT CK_Tecnico_calificacion CHECK
+      (calificacion_promedio IS NULL OR calificacion_promedio BETWEEN 0 AND 5),
+    CONSTRAINT CK_Tecnico_disponibilidad CHECK
+      (disponibilidad IN (N'Disponible', N'En ruta', N'En servicio', N'De baja'));
+GO
+
+ALTER TABLE Usuario ADD
+    CONSTRAINT CK_Usuario_estado CHECK
+      (estado IN (N'Activo', N'Suspendido', N'Inactivo')),
+    CONSTRAINT CK_Usuario_intentos CHECK (intentos_fallidos >= 0);
+GO
+
+CREATE VIEW vw_Incidencia_Instalacion
+AS
+SELECT 
+    inc.id_incidencia,
+    inc.titulo,
+    inc.prioridad,
+    inc.estado AS estado_incidencia,
+    inc.fecha_apertura,
+    inc.fecha_cierre,
+    inc.tiempo_inactivo_min,
+    inc.perdida_estimada_pen,
+    al.id_alerta,
+    an.id_anomalia,
+    s.id_sensor_iot,
+    p.id_panel_solar,
+    inst.id_instalacion,
+    inst.nombre AS nombre_instalacion
+FROM Incidencia inc
+INNER JOIN Alerta al ON inc.id_alerta = al.id_alerta
+INNER JOIN Anomalia an ON al.id_anomalia = an.id_anomalia
+INNER JOIN Sensor_iot s ON an.id_sensor_iot = s.id_sensor_iot
+INNER JOIN Panel_Solar p ON s.id_panel_solar = p.id_panel_solar
+INNER JOIN Instalacion inst ON p.id_instalacion = inst.id_instalacion;
+GO
+```
+
+***Scripts de carga de datos a la base de datos con respecto a las entrevistas realizadas***
+
+```SQL Server
+
+==============================================================
+-- SCRIPT DE INSERCIÓN DIRECTA (SIN IDENTITY Y SIN VARIABLES) - SOLARPULSE
+==============================================================
+
+-- 1. Distribuidora eléctrica
+INSERT INTO Distribuidora (nombre) VALUES 
+(N'Luz del Sur S.A.A.'),
+(N'Enel Distribución Perú');
+GO
+
+-- 2. Factor de emisión
+INSERT INTO Factor_emision (nombre_red, kg_co2_kwh, anio_vigencia) VALUES 
+(N'SEIN - Sistema Eléctrico Interconectado Nacional (Costa/Centro)', 0.2350, 2026);
+GO
+
+-- 3. Tarifa eléctrica
+INSERT INTO Tarifa_electrica (tipo_tarifa, costo_kwh, moneda, id_distribuidora) VALUES 
+('BT5A', 0.7250, 'PEN', (SELECT id_distribuidora FROM Distribuidora WHERE nombre = N'Luz del Sur S.A.A.')),
+('BT5B', 0.6800, 'PEN', (SELECT id_distribuidora FROM Distribuidora WHERE nombre = N'Enel Distribución Perú'));
+GO
+
+-- 4. Clientes
+INSERT INTO Cliente (razon_social, tipo_documento, nro_documento, direccion_fiscal, telefono_contacto, email_contacto) VALUES 
+(N'Industrias Metalmecánicas VES S.A.C.', 'RUC', '20543216789', N'Av. El Sol 1240, Villa el Salvador, Lima', '987654321', N'mantenimiento@vesindustrias.pe'),
+(N'Salazar Familia Residencial', 'DNI', '45678912', N'Calle Los Pinos 410, La Molina, Lima', '912345678', N'salazar.hogar@gmail.com'),
+(N'Katia y Familia', 'DNI', '78912345', N'Asoc. Las Flores Mz. B Lt. 12, San Juan de Lurigancho, Lima', '934567890', N'katia.vivienda@yahoo.com');
+GO
+
+-- 5. Roles del Sistema
+INSERT INTO Rol (nombre_rol, descripcion) VALUES 
+('Administrador', N'Control total de operaciones, costos y supervisión general'),
+('Tecnico', N'Acceso a órdenes de mantenimiento y registro de actividades de campo'),
+('ClienteFinal', N'Visualización de ahorro, consumo e histórico de paneles solares');
+GO
+
+-- 6. Permisos del Sistema
+INSERT INTO Permiso (codigo, descripcion) VALUES 
+('VER_DASHBOARD', N'Permite visualizar gráficos de generación y ahorro'),
+('GESTIONAR_MANTENIMIENTO', N'Permite crear y actualizar órdenes de trabajo'),
+('CONFIGURAR_SISTEMA', N'Permite administrar tarifas y factores de emisión');
+GO
+
+-- 7. Asignación Rol-Permiso
+INSERT INTO Rol_Permiso (id_rol, id_permiso) VALUES 
+((SELECT id_rol FROM Rol WHERE nombre_rol = 'Administrador'), (SELECT id_permiso FROM Permiso WHERE codigo = 'VER_DASHBOARD')),
+((SELECT id_rol FROM Rol WHERE nombre_rol = 'Administrador'), (SELECT id_permiso FROM Permiso WHERE codigo = 'GESTIONAR_MANTENIMIENTO')),
+((SELECT id_rol FROM Rol WHERE nombre_rol = 'Administrador'), (SELECT id_permiso FROM Permiso WHERE codigo = 'CONFIGURAR_SISTEMA')),
+((SELECT id_rol FROM Rol WHERE nombre_rol = 'Tecnico'), (SELECT id_permiso FROM Permiso WHERE codigo = 'GESTIONAR_MANTENIMIENTO')),
+((SELECT id_rol FROM Rol WHERE nombre_rol = 'ClienteFinal'), (SELECT id_permiso FROM Permiso WHERE codigo = 'VER_DASHBOARD'));
+GO
+
+-- 8. Usuarios del Sistema
+INSERT INTO Usuario (nombre_completo, email, password_hash, telefono, estado, intentos_fallidos, id_rol, id_cliente) VALUES 
+(N'Elias (Adm. Operaciones)', N'elias.admin@vesindustrias.pe', 'HASH_SHA256_ABC1', '987654321', 'Activo', 0, (SELECT id_rol FROM Rol WHERE nombre_rol = 'Administrador'), (SELECT id_cliente FROM Cliente WHERE nro_documento = '20543216789')),
+(N'Ing. Salazar', N'salazar.hogar@gmail.com', 'HASH_SHA256_XYZ2', '912345678', 'Activo', 0, (SELECT id_rol FROM Rol WHERE nombre_rol = 'ClienteFinal'), (SELECT id_cliente FROM Cliente WHERE nro_documento = '45678912')),
+(N'Katia', N'katia.vivienda@yahoo.com', 'HASH_SHA256_DEF3', '934567890', 'Activo', 0, (SELECT id_rol FROM Rol WHERE nombre_rol = 'ClienteFinal'), (SELECT id_cliente FROM Cliente WHERE nro_documento = '78912345')),
+(N'Carlos Pérez (Técnico)', N'carlos.tecnico@solarpulse.pe', 'HASH_SHA256_TECH4', '955443322', 'Activo', 0, (SELECT id_rol FROM Rol WHERE nombre_rol = 'Tecnico'), (SELECT id_cliente FROM Cliente WHERE nro_documento = '20543216789'));
+GO
+
+-- 9. Especialidades técnicas
+INSERT INTO Especialidad (nombre) VALUES 
+(N'Termografía y Paneles Solares'),
+(N'Inversores y Cableado DC/AC'),
+(N'Mantenimiento Preventivo y Limpieza');
+GO
+
+-- 10. Técnicos
+INSERT INTO Tecnico (codigo_empleado, disponibilidad, calificacion_promedio, id_usuario) VALUES 
+('TEC-001', 'Disponible', 4.85, (SELECT id_usuario FROM Usuario WHERE email = N'carlos.tecnico@solarpulse.pe'));
+GO
+
+-- 11. Relación Técnico - Especialidad
+INSERT INTO Tecnico_Especialidad (id_tecnico, id_especialidad) VALUES 
+((SELECT id_tecnico FROM Tecnico WHERE codigo_empleado = 'TEC-001'), (SELECT id_especialidad FROM Especialidad WHERE nombre = N'Termografía y Paneles Solares')),
+((SELECT id_tecnico FROM Tecnico WHERE codigo_empleado = 'TEC-001'), (SELECT id_especialidad FROM Especialidad WHERE nombre = N'Mantenimiento Preventivo y Limpieza'));
+GO
+
+-- 12. Instalaciones
+INSERT INTO Instalacion (nombre, ubicacion_lat, ubicacion_long, direccion, capacidad_nominal_kw, fecha_puesta_marcha, estado_operativo, id_cliente, id_tarifa, potencia_contratada_kw, id_factor_emision) VALUES 
+(N'Planta Industrial VES - Techo Norte', -12.2185000, -76.9372000, N'Av. El Sol 1240, Villa el Salvador, Lima', 75.50, '2023-01-15', 'Operativa', (SELECT id_cliente FROM Cliente WHERE nro_documento = '20543216789'), (SELECT id_tarifa FROM Tarifa_electrica WHERE tipo_tarifa = 'BT5A' AND id_distribuidora = (SELECT id_distribuidora FROM Distribuidora WHERE nombre = N'Luz del Sur S.A.A.')), 60.00, (SELECT id_factor_emision FROM Factor_emision WHERE anio_vigencia = 2026)),
+(N'Residencia Salazar - La Molina', -12.0835000, -76.9451000, N'Calle Los Pinos 410, La Molina, Lima', 4.80, '2024-03-10', 'Operativa', (SELECT id_cliente FROM Cliente WHERE nro_documento = '45678912'), (SELECT id_tarifa FROM Tarifa_electrica WHERE tipo_tarifa = 'BT5B' AND id_distribuidora = (SELECT id_distribuidora FROM Distribuidora WHERE nombre = N'Enel Distribución Perú')), 5.00, (SELECT id_factor_emision FROM Factor_emision WHERE anio_vigencia = 2026));
+GO
+
+-- 13. Modelos de Panel Solar
+INSERT INTO Modelo_panel (marca, modelo, potencia_nominal_w) VALUES 
+(N'JA Solar', N'JAM72S30-540/MR', 540.00),
+(N'Canadian Solar', N'HiKu6 CS6W-400MS', 400.00);
+GO
+
+-- 14. Paneles Solares (PAN-MOL-002 queda sin sensor intencionalmente para validar Consulta 3 LEFT JOIN)
+INSERT INTO Panel_Solar (codigo_serie, angulo_inclinacion, orientacion, estado, id_instalacion, id_modelo_panel) VALUES 
+('PAN-MOL-001', 15.00, 'Norte', 'Optimo', (SELECT id_instalacion FROM Instalacion WHERE nombre = N'Residencia Salazar - La Molina'), (SELECT id_modelo_panel FROM Modelo_panel WHERE modelo = N'HiKu6 CS6W-400MS')),
+('PAN-MOL-002', 15.00, 'Norte', 'Optimo', (SELECT id_instalacion FROM Instalacion WHERE nombre = N'Residencia Salazar - La Molina'), (SELECT id_modelo_panel FROM Modelo_panel WHERE modelo = N'HiKu6 CS6W-400MS')),
+('PAN-VES-101', 20.00, 'Norte', 'Degradado', (SELECT id_instalacion FROM Instalacion WHERE nombre = N'Planta Industrial VES - Techo Norte'), (SELECT id_modelo_panel FROM Modelo_panel WHERE modelo = N'JAM72S30-540/MR'));
+GO
+
+-- 15. Sensores IoT
+INSERT INTO Sensor_iot (identificador_hardware, mac_address, tipo_sensor, frecuencia_muestreo_seg, estado_conexion, id_panel_solar) VALUES 
+('IOT-SEN-MOL01', 'AA:BB:CC:11:22:33', 'Monitoreo Voltaje/Temperatura', 900, 'Online', (SELECT id_panel_solar FROM Panel_Solar WHERE codigo_serie = 'PAN-MOL-001')),
+('IOT-SEN-VES101', 'AA:BB:CC:44:55:66', 'Termografia e Irradiancia', 900, 'Online', (SELECT id_panel_solar FROM Panel_Solar WHERE codigo_serie = 'PAN-VES-101'));
+GO
+
+-- 16. Mediciones (Incluye registros en enero 2026 para validar Consulta 18 y noviembre 2026)
+INSERT INTO Medicion (timestamp_registro, voltaje_v, corriente_a, temperatura_celda_c, irradiancia_w_m2, id_sensor_iot) VALUES 
+('2026-01-15 12:00:00.000', 37.800, 9.100, 46.20, 880.00, (SELECT id_sensor_iot FROM Sensor_iot WHERE identificador_hardware = 'IOT-SEN-MOL01')),
+('2026-01-15 12:15:00.000', 38.000, 9.250, 47.00, 890.00, (SELECT id_sensor_iot FROM Sensor_iot WHERE identificador_hardware = 'IOT-SEN-MOL01')),
+('2026-11-01 10:00:00.000', 36.500, 8.900, 48.50, 850.00, (SELECT id_sensor_iot FROM Sensor_iot WHERE identificador_hardware = 'IOT-SEN-MOL01')),
+('2026-11-01 10:15:00.000', 36.800, 9.100, 50.10, 870.00, (SELECT id_sensor_iot FROM Sensor_iot WHERE identificador_hardware = 'IOT-SEN-MOL01')),
+('2026-11-01 10:00:00.000', 42.100, 9.800, 68.20, 950.00, (SELECT id_sensor_iot FROM Sensor_iot WHERE identificador_hardware = 'IOT-SEN-VES101')),
+('2026-11-01 10:15:00.000', 41.500, 9.400, 72.50, 960.00, (SELECT id_sensor_iot FROM Sensor_iot WHERE identificador_hardware = 'IOT-SEN-VES101'));
+GO
+
+-- 17. Consumo de energía
+INSERT INTO Consumo_energia (fecha_hora, intervalo_min, energia_consumida_kwh, id_instalacion) VALUES 
+('2026-11-01 10:00:00', 15, 18.2500, (SELECT id_instalacion FROM Instalacion WHERE nombre = N'Planta Industrial VES - Techo Norte')),
+('2026-11-01 10:15:00', 15, 17.8000, (SELECT id_instalacion FROM Instalacion WHERE nombre = N'Planta Industrial VES - Techo Norte')),
+('2026-11-01 10:00:00', 15, 1.2000, (SELECT id_instalacion FROM Instalacion WHERE nombre = N'Residencia Salazar - La Molina'));
+GO
+
+-- 18. Anomalías (4 anomalías en VES para que la Consulta 5 HAVING COUNT(*) > 3 devuelva resultados)
+INSERT INTO Anomalia (fecha_deteccion, tipo_anomalia, valor_esperado, valor_leido, severidad, id_sensor_iot) VALUES 
+('2026-09-10 11:00:00', 'Sombreado', 500.000, 310.000, 'Media', (SELECT id_sensor_iot FROM Sensor_iot WHERE identificador_hardware = 'IOT-SEN-VES101')),
+('2026-10-05 13:30:00', 'Degradacion', 510.000, 420.000, 'Media', (SELECT id_sensor_iot FROM Sensor_iot WHERE identificador_hardware = 'IOT-SEN-VES101')),
+('2026-10-20 14:15:00', 'Circuito abierto', 45.000, 0.000, 'Critica', (SELECT id_sensor_iot FROM Sensor_iot WHERE identificador_hardware = 'IOT-SEN-VES101')),
+('2026-11-01 10:00:00', 'Hotspot', 45.000, 68.200, 'Alta', (SELECT id_sensor_iot FROM Sensor_iot WHERE identificador_hardware = 'IOT-SEN-VES101'));
+GO
+
+-- 19. Alertas
+INSERT INTO Alerta (fecha_generacion, mensaje, recomendacion, canal_envio, estado, id_anomalia) VALUES 
+('2026-09-10 11:01:00', N'Caída de generación por obstrucción parcial en panel.', N'Limpiar polvo industrial acumulado en la superficie.', 'Correo', 'Atendida', (SELECT id_anomalia FROM Anomalia WHERE tipo_anomalia = 'Sombreado' AND fecha_deteccion = '2026-09-10 11:00:00')),
+('2026-10-05 13:31:00', N'Rendimiento inferior al esperado en módulo norte.', N'Programar inspección de celdas y diodos bypass.', 'Push', 'Atendida', (SELECT id_anomalia FROM Anomalia WHERE tipo_anomalia = 'Degradacion' AND fecha_deteccion = '2026-10-05 13:30:00')),
+('2026-10-20 14:16:00', N'Pérdida de voltaje en string principal del techo norte.', N'Revisar conectores MC4 y fusibles de línea DC.', 'SMS', 'Atendida', (SELECT id_anomalia FROM Anomalia WHERE tipo_anomalia = 'Circuito abierto' AND fecha_deteccion = '2026-10-20 14:15:00')),
+('2026-11-01 10:01:00', N'Se ha detectado un punto de calor elevado en el panel de la planta norte. Requiere revisión.', N'Verificar la limpieza y libre sombra de la celda afectada.', 'WhatsApp', 'No leida', (SELECT id_anomalia FROM Anomalia WHERE tipo_anomalia = 'Hotspot' AND fecha_deteccion = '2026-11-01 10:00:00'));
+GO
+
+-- 20. Incidencias (La incidencia 1 queda Abierta para validar el Procedimiento 14; en total son 4 para la Consulta 5)
+INSERT INTO Incidencia (titulo, descripcion_detallada, prioridad, estado, fecha_apertura, fecha_cierre, tiempo_inactivo_min, perdida_estimada_pen, id_alerta) VALUES 
+(N'Sobrecalentamiento (Hotspot) en Panel Techo Norte', N'El sensor IoT detectó una temperatura anómala de celda superior a 68°C con caída de rendimiento.', 'Alta', 'Abierta', '2026-11-01 10:05:00', NULL, 45, 320.50, (SELECT id_alerta FROM Alerta WHERE canal_envio = 'WhatsApp' AND fecha_generacion = '2026-11-01 10:01:00')),
+(N'Obstrucción por hollín en Planta VES', N'Sombreado parcial detectado en monitoreo matutino.', 'Baja', 'Cerrada', '2026-09-10 11:10:00', '2026-09-11 16:00:00', 120, 85.00, (SELECT id_alerta FROM Alerta WHERE canal_envio = 'Correo' AND fecha_generacion = '2026-09-10 11:01:00')),
+(N'Desgaste prematuro de encapsulante', N'Degradación óptica en celdas del bloque industrial.', 'Media', 'Cerrada', '2026-10-05 14:00:00', '2026-10-07 18:00:00', 180, 210.00, (SELECT id_alerta FROM Alerta WHERE canal_envio = 'Push' AND fecha_generacion = '2026-10-05 13:31:00')),
+(N'Desconexión de línea DC en string 1', N'Falso contacto en terminal de salida del panel PAN-VES-101.', 'Urgente', 'Cerrada', '2026-10-20 14:20:00', '2026-10-20 17:30:00', 190, 450.00, (SELECT id_alerta FROM Alerta WHERE canal_envio = 'SMS' AND fecha_generacion = '2026-10-20 14:16:00'));
+GO
+
+-- 21. Órdenes de Mantenimiento
+INSERT INTO Orden_mantenimiento (tipo_mantenimiento, fecha_programada, fecha_ejecucion, estado, id_incidencia, id_tecnico) VALUES 
+('Correctivo', '2026-11-02', '2026-11-02', 'En progreso', (SELECT id_incidencia FROM Incidencia WHERE titulo = N'Sobrecalentamiento (Hotspot) en Panel Techo Norte'), (SELECT id_tecnico FROM Tecnico WHERE codigo_empleado = 'TEC-001'));
+GO
+
+-- 22. Catálogo de Repuestos
+INSERT INTO Repuesto (codigo_sku, nombre, stock_actual, costo_unitario_estandar) VALUES 
+('REP-CON-MC4', N'Conector Solar MC4 Waterproof', 50, 15.50),
+('REP-CAB-10AWG', N'Cable Solar fotovoltaico 10 AWG', 120, 4.20);
+GO
+
+-- 23. Detalle de Presupuesto (Se inserta REP-CAB-10AWG para dejar libre REP-CON-MC4 id_repuesto=1 para la Consulta 17)
+INSERT INTO Detalle_presupuesto (cantidad, precio_unitario, id_orden_manten, id_repuesto) VALUES 
+(5.00, 4.20, (SELECT TOP 1 id_orden_manten FROM Orden_mantenimiento ORDER BY id_orden_manten ASC), (SELECT id_repuesto FROM Repuesto WHERE codigo_sku = 'REP-CAB-10AWG'));
+GO
+
+-- 24. Actividades de mantenimiento realizadas
+INSERT INTO Actividad_mantenimiento (descripcion_tarea, tiempo_estimado_min, tiempo_real_min, resultado, observaciones, id_orden_manten, id_tecnico) VALUES 
+(N'Revisión térmica e inspección de cableado en celda afectada', 60, 50, 'Exitosa', N'Se verificó el estado de la línea y se preparó el cambio de conectores.', (SELECT TOP 1 id_orden_manten FROM Orden_mantenimiento ORDER BY id_orden_manten ASC), (SELECT id_tecnico FROM Tecnico WHERE codigo_empleado = 'TEC-001'));
+GO
+
+-- 25. Costos de mantenimiento liquidados
+INSERT INTO Costo_mantenimiento (costo_mano_obra, costo_materiales_repuestos, costo_adicional_viaticos, moneda, fecha_registro_costo, id_orden_manten) VALUES 
+(120.00, 21.00, 20.00, 'PEN', '2026-11-02 14:00:00', (SELECT TOP 1 id_orden_manten FROM Orden_mantenimiento ORDER BY id_orden_manten ASC));
+GO
+```
 
 ### 4.3.2. Scripts de creación y carga de datos de la base de datos no relacional
 
+***Scripts de exportación de datos a la base de datos SQL a  MongoDB***
+
+```SQL Server
+
+USE SolarPulseIoT;
+GO
+
+/* 01. clientes.csv -> stg_Cliente */
+SELECT id_cliente, razon_social, tipo_documento, nro_documento,
+       direccion_fiscal, telefono_contacto, email_contacto
+FROM dbo.Cliente
+ORDER BY id_cliente;
+GO
+
+/* 02. roles.csv -> stg_Rol */
+SELECT id_rol, nombre_rol, descripcion
+FROM dbo.Rol
+ORDER BY id_rol;
+GO
+
+/* 03. permisos.csv -> stg_Permiso */
+SELECT id_permiso, codigo, descripcion
+FROM dbo.Permiso
+ORDER BY id_permiso;
+GO
+
+/* 04. rol_permiso.csv -> stg_Rol_Permiso */
+SELECT id_rol, id_permiso
+FROM dbo.Rol_Permiso
+ORDER BY id_rol, id_permiso;
+GO
+
+/* 05. usuarios.csv -> stg_Usuario */
+SELECT id_usuario, nombre_completo, email, password_hash, telefono,
+       estado, intentos_fallidos, id_rol, id_cliente
+FROM dbo.Usuario
+ORDER BY id_usuario;
+GO
+
+/* 06. tecnicos.csv -> stg_Tecnico */
+SELECT id_tecnico, codigo_empleado, disponibilidad,
+       calificacion_promedio, id_usuario
+FROM dbo.Tecnico
+ORDER BY id_tecnico;
+GO
+
+/* 07. especialidades.csv -> stg_Especialidad */
+SELECT id_especialidad, nombre
+FROM dbo.Especialidad
+ORDER BY id_especialidad;
+GO
+
+/* 08. tecnico_especialidad.csv -> stg_Tecnico_Especialidad */
+SELECT id_tecnico, id_especialidad
+FROM dbo.Tecnico_Especialidad
+ORDER BY id_tecnico, id_especialidad;
+GO
+
+/* 09. distribuidoras.csv -> stg_Distribuidora */
+SELECT id_distribuidora, nombre
+FROM dbo.Distribuidora
+ORDER BY id_distribuidora;
+GO
+
+/* 10. tarifas.csv -> stg_Tarifa_electrica */
+SELECT id_tarifa, tipo_tarifa, costo_kwh, CONVERT(nvarchar(3), moneda) AS moneda, id_distribuidora
+FROM dbo.Tarifa_electrica
+ORDER BY id_tarifa;
+GO
+
+/* 11. factores_emision.csv -> stg_Factor_emision */
+SELECT id_factor_emision, nombre_red, kg_co2_kwh, anio_vigencia
+FROM dbo.Factor_emision
+ORDER BY id_factor_emision;
+GO
+
+/* 12. instalaciones.csv -> stg_Instalacion */
+SELECT id_instalacion, nombre, ubicacion_lat, ubicacion_long, direccion,
+       capacidad_nominal_kw,
+       CONVERT(nvarchar(10), fecha_puesta_marcha, 23) AS fecha_puesta_marcha,
+       estado_operativo, id_cliente, id_tarifa, potencia_contratada_kw,
+       id_factor_emision
+FROM dbo.Instalacion
+ORDER BY id_instalacion;
+GO
+
+/* 13. modelos_panel.csv -> stg_Modelo_panel */
+SELECT id_modelo_panel, marca, modelo, potencia_nominal_w
+FROM dbo.Modelo_panel
+ORDER BY id_modelo_panel;
+GO
+
+/* 14. paneles_solares.csv -> stg_Panel_Solar */
+SELECT id_panel_solar, codigo_serie, angulo_inclinacion, orientacion,
+       estado, id_instalacion, id_modelo_panel
+FROM dbo.Panel_Solar
+ORDER BY id_panel_solar;
+GO
+
+/* 15. sensores_iot.csv -> stg_Sensor_iot */
+SELECT id_sensor_iot, identificador_hardware, mac_address, tipo_sensor,
+       frecuencia_muestreo_seg, estado_conexion, id_panel_solar
+FROM dbo.Sensor_iot
+ORDER BY id_sensor_iot;
+GO
+
+/* 16. mediciones.csv -> stg_Medicion */
+SELECT id_medicion,
+       CONVERT(nvarchar(23), timestamp_registro, 126) AS timestamp_registro,
+       voltaje_v, corriente_a, temperatura_celda_c, irradiancia_w_m2,
+       id_sensor_iot
+FROM dbo.Medicion
+ORDER BY id_medicion;
+GO
+
+/* 17. consumos_energia.csv -> stg_Consumo_energia */
+SELECT id_consumo,
+       CONVERT(nvarchar(19), fecha_hora, 126) AS fecha_hora,
+       intervalo_min, energia_consumida_kwh, id_instalacion
+FROM dbo.Consumo_energia
+ORDER BY id_consumo;
+GO
+
+/* 18. anomalias.csv -> stg_Anomalia */
+SELECT id_anomalia,
+       CONVERT(nvarchar(19), fecha_deteccion, 126) AS fecha_deteccion,
+       tipo_anomalia, valor_esperado, valor_leido, severidad, id_sensor_iot
+FROM dbo.Anomalia
+ORDER BY id_anomalia;
+GO
+
+/* 19. alertas.csv -> stg_Alerta */
+SELECT id_alerta,
+       CONVERT(nvarchar(19), fecha_generacion, 126) AS fecha_generacion,
+       mensaje, recomendacion, canal_envio, estado, id_anomalia
+FROM dbo.Alerta
+ORDER BY id_alerta;
+GO
+
+/* 20. incidencias.csv -> stg_Incidencia */
+SELECT id_incidencia, titulo, descripcion_detallada, prioridad, estado,
+       CONVERT(nvarchar(19), fecha_apertura, 126) AS fecha_apertura,
+       CASE WHEN fecha_cierre IS NULL THEN NULL
+            ELSE CONVERT(nvarchar(19), fecha_cierre, 126) END AS fecha_cierre,
+       tiempo_inactivo_min, perdida_estimada_pen, id_alerta
+FROM dbo.Incidencia
+ORDER BY id_incidencia;
+GO
+
+/* 21. ordenes_mantenimiento.csv -> stg_Orden_mantenimiento */
+SELECT id_orden_manten, tipo_mantenimiento,
+       CONVERT(nvarchar(10), fecha_programada, 23) AS fecha_programada,
+       CASE WHEN fecha_ejecucion IS NULL THEN NULL
+            ELSE CONVERT(nvarchar(10), fecha_ejecucion, 23) END AS fecha_ejecucion,
+       estado, id_incidencia, id_tecnico
+FROM dbo.Orden_mantenimiento
+ORDER BY id_orden_manten;
+GO
+
+/* 22. actividades_mantenimiento.csv -> stg_Actividad_mantenimiento */
+SELECT id_actividad_manten, descripcion_tarea, tiempo_estimado_min,
+       tiempo_real_min, resultado, observaciones, id_orden_manten, id_tecnico
+FROM dbo.Actividad_mantenimiento
+ORDER BY id_actividad_manten;
+GO
+
+/* 23. costos_mantenimiento.csv -> stg_Costo_mantenimiento */
+SELECT id_costo_manten, costo_mano_obra, costo_materiales_repuestos,
+       costo_adicional_viaticos, CONVERT(nvarchar(3), moneda) AS moneda,
+       CONVERT(nvarchar(19), fecha_registro_costo, 126) AS fecha_registro_costo,
+       id_orden_manten
+FROM dbo.Costo_mantenimiento
+ORDER BY id_costo_manten;
+GO
+
+/* 24. repuestos.csv -> stg_Repuesto */
+SELECT id_repuesto, codigo_sku, nombre, stock_actual, costo_unitario_estandar
+FROM dbo.Repuesto
+ORDER BY id_repuesto;
+GO
+
+/* 25. detalles_presupuesto.csv -> stg_Detalle_presupuesto */
+SELECT id_detalle_presupuesto, cantidad, precio_unitario,
+       id_orden_manten, id_repuesto
+FROM dbo.Detalle_presupuesto
+ORDER BY id_detalle_presupuesto;
+GO
+```
+
+***Importamos todos los archivos CSV obtenidos del anterior script para armar nuestras collection en MongoDB***
+
+> **Artefacto:** Archivos exportados a CSV de SQL Server
+
+<p align="center">
+  <img src="assets/Chapter-4/archivos_exportados.png" alt="Archivos CSV exportados de SQL Server de SolarPulseIoT" width="800px">
+</p>
+
+
+> **Artefacto:** Archivos Importados de CSV a MongoDB Compass
+
+<p align="center">
+  <img src="assets/Chapter-4/archivos_importados.png" alt="Archivos CSV importa a MongoDB Compass de SolarPulseIoT" width="800px">
+</p>
+
+***Después de tener todas nuestras 25 colecciones importadas de SQL creamos un Script para crear nuestras 14 colecciones agrupadas que vamos a usar en MongoDB***
+
+```Javascript
+const SRC = {
+  Rol: 'stg_Rol',
+  Rol_Permiso: 'stg_Rol_Permiso',
+  Permiso: 'stg_Permiso',
+  Usuario: 'stg_Usuario',
+  Cliente: 'stg_Cliente',
+  Tecnico: 'stg_Tecnico',
+  Especialidad: 'stg_Especialidad',
+  Tecnico_Especialidad: 'stg_Tecnico_Especialidad',
+  Distribuidora: 'stg_Distribuidora',
+  Tarifa: 'stg_Tarifa_electrica',
+  Factor: 'stg_Factor_emision',
+  Instalacion: 'stg_Instalacion',
+  Modelo: 'stg_Modelo_panel',
+  Panel: 'stg_Panel_Solar',
+  Sensor: 'stg_Sensor_iot',
+  Medicion: 'stg_Medicion',
+  Consumo: 'stg_Consumo_energia',
+  Anomalia: 'stg_Anomalia',
+  Alerta: 'stg_Alerta',
+  Incidencia: 'stg_Incidencia',
+  Orden: 'stg_Orden_mantenimiento',
+  Actividad: 'stg_Actividad_mantenimiento',
+  Costo: 'stg_Costo_mantenimiento',
+  Repuesto: 'stg_Repuesto',
+  Detalle: 'stg_Detalle_presupuesto'
+};
+
+function source(name) {
+  return db.getCollection(SRC[name]);
+}
+
+function run(name, pipeline) {
+  source(name).aggregate(pipeline, { allowDiskUse: true }).toArray();
+}
+
+function asDate(field) {
+  return {
+    $let: {
+      vars: {
+        fechaTexto: {
+          $convert: {
+            input: field,
+            to: 'string',
+            onError: '',
+            onNull: ''
+          }
+        }
+      },
+      in: {
+        $cond: [
+          {
+            $regexMatch: {
+              input: '$$fechaTexto',
+              regex: /^\d{2}\/\d{2}\/\d{4}$/
+            }
+          },
+          {
+            $dateFromString: {
+              dateString: '$$fechaTexto',
+              format: '%d/%m/%Y',
+              onError: null,
+              onNull: null
+            }
+          },
+          {
+            $convert: {
+              input: field,
+              to: 'date',
+              onError: null,
+              onNull: null
+            }
+          }
+        ]
+      }
+    }
+  };
+}
+
+function asNumber(field) {
+  return {
+    $convert: {
+      input: field,
+      to: 'double',
+      onError: null,
+      onNull: null
+    }
+  };
+}
+
+function writeTo(collection) {
+  return {
+    $merge: {
+      into: collection,
+      on: '_id',
+      whenMatched: 'replace',
+      whenNotMatched: 'insert'
+    }
+  };
+}
+
+// ================================================================
+// 1. ROLES
+// Embedding Pattern: permisos dentro de cada rol.
+// ================================================================
+
+print('1/14 - Construyendo roles');
+
+run('Rol', [
+  {
+    $lookup: {
+      from: SRC.Rol_Permiso,
+      localField: 'id_rol',
+      foreignField: 'id_rol',
+      as: 'rp'
+    }
+  },
+  {
+    $lookup: {
+      from: SRC.Permiso,
+      localField: 'rp.id_permiso',
+      foreignField: 'id_permiso',
+      as: 'permisos_src'
+    }
+  },
+  {
+    $project: {
+      _id: '$id_rol',
+      nombre_rol: 1,
+      descripcion: 1,
+      permisos: {
+        $map: {
+          input: '$permisos_src',
+          as: 'p',
+          in: {
+            codigo: '$$p.codigo',
+            descripcion: '$$p.descripcion'
+          }
+        }
+      }
+    }
+  },
+  writeTo('roles')
+]);
+
+// ================================================================
+// 2. CLIENTES
+// ================================================================
+
+print('2/14 - Construyendo clientes');
+
+run('Cliente', [
+  {
+    $project: {
+      _id: '$id_cliente',
+      razon_social: 1,
+      tipo_documento: 1,
+      nro_documento: 1,
+      direccion_fiscal: 1,
+      telefono_contacto: 1,
+      email_contacto: 1
+    }
+  },
+  writeTo('clientes')
+]);
+
+// ================================================================
+// 3. USUARIOS
+// Extended Reference Pattern: rol.
+// Embedding Pattern: perfil tecnico y especialidades.
+// Referencing Pattern: cliente_id.
+// ================================================================
+
+print('3/14 - Construyendo usuarios y perfil tecnico');
+
+run('Usuario', [
+  {
+    $lookup: {
+      from: SRC.Rol,
+      localField: 'id_rol',
+      foreignField: 'id_rol',
+      as: 'rol'
+    }
+  },
+  {
+    unwind:'rol'
+  },
+  {
+    $lookup: {
+      from: SRC.Cliente,
+      localField: 'id_cliente',
+      foreignField: 'id_cliente',
+      as: 'cliente'
+    }
+  },
+  {
+    $unwind: {
+      path: '$cliente',
+      preserveNullAndEmptyArrays: true
+    }
+  },
+  {
+    $lookup: {
+      from: SRC.Tecnico,
+      localField: 'id_usuario',
+      foreignField: 'id_usuario',
+      as: 'tecnico'
+    }
+  },
+  {
+    $unwind: {
+      path: '$tecnico',
+      preserveNullAndEmptyArrays: true
+    }
+  },
+  {
+    $lookup: {
+      from: SRC.Tecnico_Especialidad,
+      localField: 'tecnico.id_tecnico',
+      foreignField: 'id_tecnico',
+      as: 'te'
+    }
+  },
+  {
+    $lookup: {
+      from: SRC.Especialidad,
+      localField: 'te.id_especialidad',
+      foreignField: 'id_especialidad',
+      as: 'esp'
+    }
+  },
+  {
+    $project: {
+      _id: '$id_usuario',
+      nombre_completo: 1,
+      email: 1,
+      password_hash: 1,
+      telefono: 1,
+      estado: 1,
+      intentos_fallidos: 1,
+
+      rol: {
+        rol_id: '$rol.id_rol',
+        nombre_rol: '$rol.nombre_rol'
+      },
+
+      cliente_id: '$id_cliente',
+
+      perfil_tecnico: {
+        $cond: [
+          {
+            $ne: [
+              { ifNull:['tecnico.id_tecnico', null] },
+              null
+            ]
+          },
+          {
+            tecnico_id: '$tecnico.id_tecnico',
+            codigo_empleado: '$tecnico.codigo_empleado',
+            disponibilidad: '$tecnico.disponibilidad',
+            calificacion_promedio: '$tecnico.calificacion_promedio',
+
+            especialidades: {
+              $map: {
+                input: '$esp',
+                as: 'e',
+                in: {
+                  especialidad_id: '$$e.id_especialidad',
+                  nombre: '$$e.nombre'
+                }
+              }
+            }
+          },
+          '$$REMOVE'
+        ]
+      }
+    }
+  },
+  writeTo('usuarios')
+]);
+
+// ================================================================
+// 4. TARIFAS
+// Embedding Pattern: distribuidora dentro de tarifa.
+// ================================================================
+
+print('4/14 - Construyendo tarifas');
+
+run('Tarifa', [
+  {
+    $lookup: {
+      from: SRC.Distribuidora,
+      localField: 'id_distribuidora',
+      foreignField: 'id_distribuidora',
+      as: 'dist'
+    }
+  },
+  {
+    unwind:'dist'
+  },
+  {
+    $project: {
+      _id: '$id_tarifa',
+      tipo_tarifa: 1,
+      costo_kwh: 1,
+      moneda: 1,
+
+      distribuidora: {
+        distribuidora_id: '$id_distribuidora',
+        nombre: '$dist.nombre'
+      }
+    }
+  },
+  writeTo('tarifas')
+]);
+
+// ================================================================
+// 5. FACTORES DE EMISION
+// ================================================================
+
+print('5/14 - Construyendo factores_emision');
+
+run('Factor', [
+  {
+    $project: {
+      _id: '$id_factor_emision',
+      nombre_red: 1,
+      kg_co2_kwh: 1,
+      anio_vigencia: 1
+    }
+  },
+  writeTo('factores_emision')
+]);
+
+// ================================================================
+// 6. MODELOS DE PANELES
+// ================================================================
+
+print('6/14 - Construyendo modelos_panel');
+
+run('Modelo', [
+  {
+    $project: {
+      _id: '$id_modelo_panel',
+      marca: 1,
+      modelo: 1,
+      potencia_nominal_w: 1
+    }
+  },
+  writeTo('modelos_panel')
+]);
+
+// ================================================================
+// 7. REPUESTOS
+// ================================================================
+
+print('7/14 - Construyendo repuestos');
+
+run('Repuesto', [
+  {
+    $project: {
+      _id: '$id_repuesto',
+      codigo_sku: 1,
+      nombre: 1,
+      stock_actual: 1,
+      costo_unitario_estandar: 1
+    }
+  },
+  writeTo('repuestos')
+]);
+
+// ================================================================
+// 8. ANOMALIAS
+// Referencing Pattern: sensor, panel e instalacion.
+// ================================================================
+
+print('8/14 - Construyendo anomalias con contexto de instalacion');
+
+run('Anomalia', [
+  {
+    $lookup: {
+      from: SRC.Sensor,
+      localField: 'id_sensor_iot',
+      foreignField: 'id_sensor_iot',
+      as: 'sensor'
+    }
+  },
+  {
+    unwind:'sensor'
+  },
+  {
+    $lookup: {
+      from: SRC.Panel,
+      localField: 'sensor.id_panel_solar',
+      foreignField: 'id_panel_solar',
+      as: 'panel'
+    }
+  },
+  {
+    unwind:'panel'
+  },
+  {
+    $project: {
+      _id: '$id_anomalia',
+      fecha_deteccion: asDate('$fecha_deteccion'),
+      tipo_anomalia: 1,
+      valor_esperado: 1,
+      valor_leido: 1,
+      severidad: 1,
+      sensor_id: '$sensor.id_sensor_iot',
+      panel_id: '$panel.id_panel_solar',
+      instalacion_id: '$panel.id_instalacion'
+    }
+  },
+  writeTo('anomalias')
+]);
+
+// ================================================================
+// 9. ALERTAS
+// Extended Reference Pattern: datos de anomalia e instalacion.
+// ================================================================
+
+print('9/14 - Construyendo alertas');
+
+run('Alerta', [
+  {
+    $lookup: {
+      from: 'anomalias',
+      localField: 'id_anomalia',
+      foreignField: '_id',
+      as: 'anomalia'
+    }
+  },
+  {
+    unwind:'anomalia'
+  },
+  {
+    $project: {
+      _id: '$id_alerta',
+      fecha_generacion: asDate('$fecha_generacion'),
+      mensaje: 1,
+      recomendacion: 1,
+      canal_envio: 1,
+      estado: 1,
+
+      anomalia: {
+        anomalia_id: '$anomalia._id',
+        tipo_anomalia: '$anomalia.tipo_anomalia',
+        severidad: '$anomalia.severidad',
+        valor_leido: '$anomalia.valor_leido'
+      },
+
+      instalacion_id: '$anomalia.instalacion_id'
+    }
+  },
+  writeTo('alertas')
+]);
+
+// ================================================================
+// 10. INCIDENCIAS
+// Extended Reference Pattern: alerta, anomalia e instalacion.
+// ================================================================
+
+print('10/14 - Construyendo incidencias');
+
+run('Incidencia', [
+  {
+    $lookup: {
+      from: 'alertas',
+      localField: 'id_alerta',
+      foreignField: '_id',
+      as: 'alerta'
+    }
+  },
+  {
+    unwind:'alerta'
+  },
+  {
+    $project: {
+      _id: '$id_incidencia',
+      titulo: 1,
+      descripcion_detallada: 1,
+      prioridad: 1,
+      estado: 1,
+      fecha_apertura: asDate('$fecha_apertura'),
+      fecha_cierre: asDate('$fecha_cierre'),
+      tiempo_inactivo_min: 1,
+      perdida_estimada_pen: 1,
+
+      alerta: {
+        alerta_id: '$alerta._id',
+        mensaje: '$alerta.mensaje',
+        fecha_generacion: '$alerta.fecha_generacion'
+      },
+
+      anomalia_id: '$alerta.anomalia.anomalia_id',
+      instalacion_id: '$alerta.instalacion_id'
+    }
+  },
+  writeTo('incidencias')
+]);
+
+// ================================================================
+// 11. ORDENES DE MANTENIMIENTO
+// Embedding Pattern: actividades, presupuesto y costo.
+// Extended Reference Pattern: instalacion y tecnico.
+// ================================================================
+
+print('11/14 - Construyendo ordenes_mantenimiento');
+
+run('Orden', [
+  {
+    $lookup: {
+      from: 'incidencias',
+      localField: 'id_incidencia',
+      foreignField: '_id',
+      as: 'inc'
+    }
+  },
+  {
+    unwind:'inc'
+  },
+  {
+    $lookup: {
+      from: SRC.Tecnico,
+      localField: 'id_tecnico',
+      foreignField: 'id_tecnico',
+      as: 'tec'
+    }
+  },
+  {
+    unwind:'tec'
+  },
+  {
+    $lookup: {
+      from: SRC.Usuario,
+      localField: 'tec.id_usuario',
+      foreignField: 'id_usuario',
+      as: 'usr'
+    }
+  },
+  {
+    unwind:'usr'
+  },
+  {
+    $lookup: {
+      from: SRC.Actividad,
+      localField: 'id_orden_manten',
+      foreignField: 'id_orden_manten',
+      as: 'actividades'
+    }
+  },
+  {
+    $lookup: {
+      from: SRC.Detalle,
+      localField: 'id_orden_manten',
+      foreignField: 'id_orden_manten',
+      as: 'detalles'
+    }
+  },
+  {
+    $lookup: {
+      from: SRC.Repuesto,
+      localField: 'detalles.id_repuesto',
+      foreignField: 'id_repuesto',
+      as: 'repuestos_src'
+    }
+  },
+  {
+    $lookup: {
+      from: SRC.Costo,
+      localField: 'id_orden_manten',
+      foreignField: 'id_orden_manten',
+      as: 'costos'
+    }
+  },
+  {
+    $project: {
+      _id: '$id_orden_manten',
+      tipo_mantenimiento: 1,
+      fecha_programada: asDate('$fecha_programada'),
+      fecha_ejecucion: asDate('$fecha_ejecucion'),
+      estado: 1,
+
+      incidencia_id: '$id_incidencia',
+      instalacion_id: '$inc.instalacion_id',
+
+      tecnico: {
+        tecnico_id: '$tec.id_tecnico',
+        codigo_empleado: '$tec.codigo_empleado',
+        usuario_id: '$usr.id_usuario',
+        nombre_completo: '$usr.nombre_completo'
+      },
+
+      actividades: {
+        $map: {
+          input: '$actividades',
+          as: 'a',
+          in: {
+            actividad_id: '$$a.id_actividad_manten',
+            descripcion_tarea: '$$a.descripcion_tarea',
+            tiempo_estimado_min: '$$a.tiempo_estimado_min',
+            tiempo_real_min: '$$a.tiempo_real_min',
+            resultado: '$$a.resultado',
+            observaciones: '$$a.observaciones',
+            tecnico_id: '$$a.id_tecnico'
+          }
+        }
+      },
+
+      presupuesto: {
+        $map: {
+          input: '$detalles',
+          as: 'd',
+          in: {
+            detalle_id: '$$d.id_detalle_presupuesto',
+            cantidad: '$$d.cantidad',
+            precio_unitario: '$$d.precio_unitario',
+
+            repuesto: {
+              $let: {
+                vars: {
+                  r: {
+                    $arrayElemAt: [
+                      {
+                        $filter: {
+                          input: '$repuestos_src',
+                          as: 'r',
+                          cond: {
+                            $eq: [
+                              '$$r.id_repuesto',
+                              '$$d.id_repuesto'
+                            ]
+                          }
+                        }
+                      },
+                      0
+                    ]
+                  }
+                },
+                in: {
+                  repuesto_id: '$$d.id_repuesto',
+                  codigo_sku: '$$r.codigo_sku',
+                  nombre: '$$r.nombre'
+                }
+              }
+            }
+          }
+        }
+      },
+
+      costo: {
+        $cond: [
+          {
+            $gt: [
+              { size:'costos' },
+              0
+            ]
+          },
+          {
+            costo_id: {
+              $arrayElemAt: [
+                '$costos.id_costo_manten',
+                0
+              ]
+            },
+            mano_obra: {
+              $arrayElemAt: [
+                '$costos.costo_mano_obra',
+                0
+              ]
+            },
+            materiales_repuestos: {
+              $arrayElemAt: [
+                '$costos.costo_materiales_repuestos',
+                0
+              ]
+            },
+            adicional_viaticos: {
+              $arrayElemAt: [
+                '$costos.costo_adicional_viaticos',
+                0
+              ]
+            },
+            moneda: {
+              $arrayElemAt: [
+                '$costos.moneda',
+                0
+              ]
+            },
+            fecha_registro: asDate({
+              $arrayElemAt: [
+                '$costos.fecha_registro_costo',
+                0
+              ]
+            })
+          },
+          '$$REMOVE'
+        ]
+      }
+    }
+  },
+  writeTo('ordenes_mantenimiento')
+]);
+
+// ================================================================
+// 12. INSTALACIONES
+// Embedding Pattern: paneles y sensores.
+// Subset Pattern: ultimas 5 alertas.
+// Extended Reference Pattern: cliente, tarifa y factor de emision.
+// GeoJSON: ubicacion.
+// ================================================================
+
+print('12/14 - Construyendo instalaciones con paneles, sensores y referencias extendidas');
+
+run('Instalacion', [
+  {
+    $lookup: {
+      from: SRC.Cliente,
+      localField: 'id_cliente',
+      foreignField: 'id_cliente',
+      as: 'cli'
+    }
+  },
+  {
+    unwind:'cli'
+  },
+  {
+    $lookup: {
+      from: SRC.Tarifa,
+      localField: 'id_tarifa',
+      foreignField: 'id_tarifa',
+      as: 'tar'
+    }
+  },
+  {
+    $unwind: {
+      path: '$tar',
+      preserveNullAndEmptyArrays: true
+    }
+  },
+  {
+    $lookup: {
+      from: SRC.Distribuidora,
+      localField: 'tar.id_distribuidora',
+      foreignField: 'id_distribuidora',
+      as: 'dis'
+    }
+  },
+  {
+    $lookup: {
+      from: SRC.Factor,
+      localField: 'id_factor_emision',
+      foreignField: 'id_factor_emision',
+      as: 'fac'
+    }
+  },
+  {
+    $lookup: {
+      from: SRC.Panel,
+      localField: 'id_instalacion',
+      foreignField: 'id_instalacion',
+      as: 'panels'
+    }
+  },
+  {
+    $lookup: {
+      from: SRC.Modelo,
+      localField: 'panels.id_modelo_panel',
+      foreignField: 'id_modelo_panel',
+      as: 'models'
+    }
+  },
+  {
+    $lookup: {
+      from: SRC.Sensor,
+      localField: 'panels.id_panel_solar',
+      foreignField: 'id_panel_solar',
+      as: 'sensors'
+    }
+  },
+  {
+    $lookup: {
+      from: 'alertas',
+      localField: 'id_instalacion',
+      foreignField: 'instalacion_id',
+      as: 'alerts'
+    }
+  },
+  {
+    $project: {
+      _id: '$id_instalacion',
+      nombre: 1,
+
+      ubicacion: {
+        type: 'Point',
+        coordinates: [
+          { toDouble:'ubicacion_long' },
+          { toDouble:'ubicacion_lat' }
+        ]
+      },
+
+      direccion: 1,
+      capacidad_nominal_kw: 1,
+      fecha_puesta_marcha: asDate('$fecha_puesta_marcha'),
+      estado_operativo: 1,
+
+      cliente: {
+        cliente_id: '$cli.id_cliente',
+        razon_social: '$cli.razon_social',
+        nro_documento: '$cli.nro_documento'
+      },
+
+      tarifa: {
+        $cond: [
+          {
+            $ne: [
+              { ifNull:['tar.id_tarifa', null] },
+              null
+            ]
+          },
+          {
+            tarifa_id: '$tar.id_tarifa',
+            tipo_tarifa: '$tar.tipo_tarifa',
+            costo_kwh: '$tar.costo_kwh',
+            moneda: '$tar.moneda',
+
+            distribuidora: {
+              $let: {
+                vars: {
+                  d: {
+                    $arrayElemAt: [
+                      '$dis',
+                      0
+                    ]
+                  }
+                },
+                in: {
+                  nombre: '$$d.nombre'
+                }
+              }
+            }
+          },
+          '$$REMOVE'
+        ]
+      },
+
+      potencia_contratada_kw: 1,
+
+      factor_emision: {
+        $cond: [
+          {
+            $gt: [
+              { size:'fac' },
+              0
+            ]
+          },
+          {
+            factor_emision_id: {
+              $arrayElemAt: [
+                '$fac.id_factor_emision',
+                0
+              ]
+            },
+            nombre_red: {
+              $arrayElemAt: [
+                '$fac.nombre_red',
+                0
+              ]
+            },
+            kg_co2_kwh: {
+              $arrayElemAt: [
+                '$fac.kg_co2_kwh',
+                0
+              ]
+            },
+            anio_vigencia: {
+              $arrayElemAt: [
+                '$fac.anio_vigencia',
+                0
+              ]
+            }
+          },
+          '$$REMOVE'
+        ]
+      },
+
+      paneles: {
+        $map: {
+          input: '$panels',
+          as: 'p',
+          in: {
+            panel_id: '$$p.id_panel_solar',
+            codigo_serie: '$$p.codigo_serie',
+            angulo_inclinacion: '$$p.angulo_inclinacion',
+            orientacion: '$$p.orientacion',
+            estado: '$$p.estado',
+
+            modelo: {
+              $let: {
+                vars: {
+                  m: {
+                    $arrayElemAt: [
+                      {
+                        $filter: {
+                          input: '$models',
+                          as: 'm',
+                          cond: {
+                            $eq: [
+                              '$$m.id_modelo_panel',
+                              '$$p.id_modelo_panel'
+                            ]
+                          }
+                        }
+                      },
+                      0
+                    ]
+                  }
+                },
+                in: {
+                  modelo_id: '$$p.id_modelo_panel',
+                  marca: '$$m.marca',
+                  modelo: '$$m.modelo',
+                  potencia_nominal_w: '$$m.potencia_nominal_w'
+                }
+              }
+            },
+
+            sensores: {
+              $map: {
+                input: {
+                  $filter: {
+                    input: '$sensors',
+                    as: 's',
+                    cond: {
+                      $eq: [
+                        '$$s.id_panel_solar',
+                        '$$p.id_panel_solar'
+                      ]
+                    }
+                  }
+                },
+                as: 's',
+                in: {
+                  sensor_id: '$$s.id_sensor_iot',
+                  identificador_hardware: '$$s.identificador_hardware',
+                  mac_address: '$$s.mac_address',
+                  tipo_sensor: '$$s.tipo_sensor',
+                  frecuencia_muestreo_seg: '$$s.frecuencia_muestreo_seg',
+                  estado_conexion: '$$s.estado_conexion'
+                }
+              }
+            }
+          }
+        }
+      },
+
+      alertas_recientes: {
+        $slice: [
+          {
+            $map: {
+              input: {
+                $sortArray: {
+                  input: '$alerts',
+                  sortBy: {
+                    fecha_generacion: -1
+                  }
+                }
+              },
+              as: 'a',
+              in: {
+                alerta_id: '$$a._id',
+                fecha_generacion: '$$a.fecha_generacion',
+                mensaje: '$$a.mensaje',
+                estado: '$$a.estado'
+              }
+            }
+          },
+          5
+        ]
+      },
+
+      resumen: {
+        cantidad_paneles: {
+          size:'panels'
+        },
+        cantidad_sensores: {
+          size:'sensors'
+        },
+        cantidad_alertas: {
+          size:'alerts'
+        }
+      }
+    }
+  },
+  writeTo('instalaciones')
+]);
+
+// ================================================================
+// 13. MEDICIONES
+// Bucketing Pattern: agrupacion por sensor y hora.
+// Computed Pattern: promedios y cantidad de lecturas.
+// ================================================================
+
+print('13/14 - Construyendo mediciones agrupadas por sensor y hora');
+
+run('Medicion', [
+  {
+    $set: {
+      fechaDate: asDate('$timestamp_registro')
+    }
+  },
+  {
+    $match: {
+      fechaDate: {
+        $ne: null
+      }
+    }
+  },
+  {
+    $lookup: {
+      from: SRC.Sensor,
+      localField: 'id_sensor_iot',
+      foreignField: 'id_sensor_iot',
+      as: 's'
+    }
+  },
+  {
+    unwind:'s'
+  },
+  {
+    $lookup: {
+      from: SRC.Panel,
+      localField: 's.id_panel_solar',
+      foreignField: 'id_panel_solar',
+      as: 'p'
+    }
+  },
+  {
+    unwind:'p'
+  },
+  {
+    $set: {
+      hora_inicio: {
+        $dateTrunc: {
+          date: '$fechaDate',
+          unit: 'hour'
+        }
+      }
+    }
+  },
+  {
+    $group: {
+      _id: {
+        sensor_id: '$id_sensor_iot',
+        hora: '$hora_inicio'
+      },
+
+      sensor_id: {
+        first:'id_sensor_iot'
+      },
+      panel_id: {
+        first:'p.id_panel_solar'
+      },
+      instalacion_id: {
+        first:'p.id_instalacion'
+      },
+      hora_inicio: {
+        first:'hora_inicio'
+      },
+
+      lecturas: {
+        $push: {
+          medicion_id: '$id_medicion',
+          timestamp: '$fechaDate',
+          voltaje_v: '$voltaje_v',
+          corriente_a: '$corriente_a',
+          temperatura_celda_c: '$temperatura_celda_c',
+          irradiancia_w_m2: '$irradiancia_w_m2'
+        }
+      },
+
+      cantidad_lecturas: {
+        $sum: 1
+      },
+      voltaje_promedio: {
+        avg:'voltaje_v'
+      },
+      corriente_promedio: {
+        avg:'corriente_a'
+      },
+      irradiancia_promedio: {
+        avg:'irradiancia_w_m2'
+      }
+    }
+  },
+  {
+    $project: {
+      _id: {
+        $concat: [
+          {
+            toString:'_id.sensor_id'
+          },
+          '_',
+          {
+            $dateToString: {
+              date: '$_id.hora',
+              format: '%Y%m%d%H'
+            }
+          }
+        ]
+      },
+
+      sensor_id: 1,
+      panel_id: 1,
+      instalacion_id: 1,
+      hora_inicio: 1,
+      lecturas: 1,
+
+      resumen: {
+        cantidad_lecturas: '$cantidad_lecturas',
+        voltaje_promedio: '$voltaje_promedio',
+        corriente_promedio: '$corriente_promedio',
+        irradiancia_promedio: '$irradiancia_promedio',
+        temperatura_promedio: {
+          avg:"lecturas.temperatura_celda_c"
+        }
+      }
+    }
+  },
+  writeTo('mediciones')
+]);
+
+// ================================================================
+// 14. CONSUMOS DE ENERGIA
+// Bucketing Pattern: agrupacion por instalacion y dia.
+// Computed Pattern: energia total y promedio.
+// ================================================================
+
+print('14/14 - Construyendo consumos agrupados por instalacion y dia');
+
+run('Consumo', [
+  {
+    $set: {
+      fechaDate: asDate('$fecha_hora')
+    }
+  },
+  {
+    $match: {
+      fechaDate: {
+        $ne: null
+      }
+    }
+  },
+  {
+    $group: {
+      _id: {
+        instalacion_id: '$id_instalacion',
+        dia: {
+          $dateTrunc: {
+            date: '$fechaDate',
+            unit: 'day'
+          }
+        }
+      },
+
+      instalacion_id: {
+        first:'id_instalacion'
+      },
+      dia: {
+        $first: {
+          $dateTrunc: {
+            date: '$fechaDate',
+            unit: 'day'
+          }
+        }
+      },
+
+      registros: {
+        $push: {
+          consumo_id: '$id_consumo',
+          fecha_hora: '$fechaDate',
+          intervalo_min: '$intervalo_min',
+          energia_consumida_kwh: '$energia_consumida_kwh'
+        }
+      },
+
+      cantidad_registros: {
+        $sum: 1
+      },
+      energia_total_kwh: {
+        sum:'energia_consumida_kwh'
+      },
+      energia_promedio_kwh: {
+        avg:'energia_consumida_kwh'
+      }
+    }
+  },
+  {
+    $project: {
+      _id: {
+        $concat: [
+          {
+            toString:'_id.instalacion_id'
+          },
+          '_',
+          {
+            $dateToString: {
+              date: '$_id.dia',
+              format: '%Y%m%d'
+            }
+          }
+        ]
+      },
+
+      instalacion_id: 1,
+      dia: 1,
+      registros: 1,
+
+      resumen: {
+        cantidad_registros: '$cantidad_registros',
+        energia_total_kwh: '$energia_total_kwh',
+        energia_promedio_kwh: '$energia_promedio_kwh'
+      }
+    }
+  },
+  writeTo('consumos_energia')
+]);
+
+print('Transformacion terminada. Se generaron/actualizaron las 14 colecciones finales.');
+
+print('IMPORTANTE: revisar conteos y documentos antes de eliminar colecciones stg_.');
+```
+
+***Luego de tener nuestras 14 collections definidas creamos un nuevo Scripts para validar que están correctamente subidos en MongoDB Compass***
+
+```Javascript
+const finales = [
+  'roles',
+  'usuarios',
+  'clientes',
+  'tarifas',
+  'factores_emision',
+  'modelos_panel',
+  'repuestos',
+  'instalaciones',
+  'mediciones',
+  'consumos_energia',
+  'anomalias',
+  'alertas',
+  'incidencias',
+  'ordenes_mantenimiento'
+];
+
+// ================================================================
+// 1. CONTEO DE DOCUMENTOS
+// ================================================================
+
+print('\n=== CONTEO DE COLECCIONES FINALES ===');
+
+finales.forEach(nombre => {
+  print(
+    nombre + ': ' +
+    db.getCollection(nombre).countDocuments()
+  );
+});
+
+// ================================================================
+// 2. VALIDACION DE REFERENCIAS
+// ================================================================
+
+print('\n=== VALIDACIONES DE REFERENCIAS ===');
+
+print(
+  'Usuarios sin rol embebido: ' +
+  db.usuarios.countDocuments({
+    rol: {
+      $exists: false
+    }
+  })
+);
+
+print(
+  'Instalaciones sin cliente embebido: ' +
+  db.instalaciones.countDocuments({
+    cliente: {
+      $exists: false
+    }
+  })
+);
+
+print(
+  'Paneles sin modelo dentro de instalaciones: ' +
+  db.instalaciones.countDocuments({
+    'paneles.modelo': {
+      $exists: false
+    }
+  })
+);
+
+print(
+  'Anomalias sin instalacion_id: ' +
+  db.anomalias.countDocuments({
+    instalacion_id: {
+      $exists: false
+    }
+  })
+);
+
+print(
+  'Alertas sin anomalia embebida: ' +
+  db.alertas.countDocuments({
+    'anomalia.anomalia_id': {
+      $exists: false
+    }
+  })
+);
+
+print(
+  'Incidencias sin instalacion_id: ' +
+  db.incidencias.countDocuments({
+    instalacion_id: {
+      $exists: false
+    }
+  })
+);
+
+// ================================================================
+// 3. MUESTRAS DE DOCUMENTOS
+// ================================================================
+
+print('\n=== MUESTRAS ===');
+
+print('\nDocumento de usuario:');
+printjson(
+  db.usuarios.findOne()
+);
+
+print('\nDocumento de instalacion:');
+printjson(
+  db.instalaciones.findOne()
+);
+
+print('\nDocumento de orden de mantenimiento:');
+printjson(
+  db.ordenes_mantenimiento.findOne()
+);
+
+// ================================================================
+// 4. MENSAJE FINAL
+// ================================================================
+
+print('\n=== VALIDACION FINALIZADA ===');
+
+print(
+  'No elimines las colecciones stg_ hasta revisar estos resultados ' +
+  'y comparar conteos con SQL Server.'
+);
+```
 
 ## 4.4. Consultas
 
+En esta sección se presentan las consultas desarrolladas para validar el funcionamiento y demostrar las capacidades de la solución propuesta, utilizando bases de datos relacionales y no relacionales. Se consideran operaciones de búsqueda, filtrado, combinación y análisis de datos, así como procedimientos almacenados, funciones, disparadores (triggers) y técnicas de optimización del rendimiento. Cada consulta responde a un objetivo específico del sistema y permite evidenciar la correcta gestión y explotación de la información. A continuación, se detallan las consultas correspondientes a cada tipo de base de datos.
 
 ### 4.4.1. Consultas para la base de datos relacional
 
+#### Cuadro resumen de consultas e implementaciones
 
+| Nº | Consulta o implementación | Objetivo dentro de SolarPulse | Tablas / Vistas involucradas |
+|---|---|---|---|
+| 1 | SELECT + WHERE | Consultar las instalaciones registradas por estado o ubicación. | Instalacion |
+| 2 | INNER JOIN | Mostrar los paneles asociados a cada instalación. | Instalacion, Panel_Solar |
+| 3 | LEFT JOIN | Identificar paneles que todavía no tienen sensores asociados. | Panel_Solar, Sensor_iot |
+| 4 | GROUP BY + COUNT | Contabilizar los paneles registrados por instalación. | Instalacion, Panel_Solar |
+| 5 | GROUP BY + HAVING | Mostrar instalaciones que superan una cantidad determinada de incidencias. | Instalacion, vw_Incidencia_Instalacion |
+| 6 | Subconsulta escalar | Obtener mediciones superiores al promedio general de temperatura. | Medicion |
+| 7 | EXISTS / NOT EXISTS | Encontrar instalaciones que tienen o no tienen incidencias. | Instalacion, vw_Incidencia_Instalacion |
+| 8 | TOP + ORDER BY | Consultar los paneles con mayor temperatura registrada. | Panel_Solar, Sensor_iot, Medicion |
+| 9 | UNION | Unificar registros de incidencias y alertas, si ambas entidades están separadas. | Incidencia, Alerta |
+| 10 | CASE | Clasificar mediciones según niveles de temperatura o rendimiento. | Medicion |
+| 11 | Funciones de agregación | Calcular generación promedio, máxima y mínima por instalación. | Instalacion, Panel_Solar, Sensor_iot, Medicion |
+| 12 | Procedimiento almacenado | Consultar el historial de mediciones de una instalación mediante un parámetro. | Medicion, Sensor_iot, Panel_Solar |
+| 13 | Procedimiento con HAVING y subconsultas | Generar un reporte de instalaciones con mayor número de incidencias. | Instalacion, vw_Incidencia_Instalacion |
+| 14 | Procedimiento con IF-ELSE y TRY-CATCH | Validar una orden de mantenimiento antes de registrarla. | Incidencia, Tecnico, Orden_mantenimiento |
+| 15 | Función definida por el usuario | Calcular el rendimiento o porcentaje de eficiencia de un panel. | Panel_Solar, Modelo_panel, Sensor_iot, Medicion |
+| 16 | Trigger | Registrar en una tabla histórica los cambios de estado de una incidencia. | Incidencia, Historial_estado_incidencia |
+| 17 | Transacción | Registrar una actividad de mantenimiento y sus repuestos; confirmar o revertir los cambios. | Actividad_mantenimiento, Detalle_presupuesto, Repuesto |
+| 18 | Índices y análisis de rendimiento | Optimizar una consulta frecuente de mediciones y comparar su plan de ejecución. | Medicion |
+
+#### Detalle de consultas para la base de datos relacional
+
+##### N.º 1: SELECT + WHERE
+
+- **Objetivo dentro de SolarPulse:** Consultar las instalaciones registradas por estado o ubicación.
+- **Justificación de validación:** Permite a los operadores filtrar rápidamente las sedes que se encuentran activas (Operativa) o ubicadas dentro de la jurisdicción de Lima para el monitoreo diario.
+
+```sql
+SELECT *
+FROM Instalacion
+WHERE estado_operativo = 'Operativa'
+   OR direccion LIKE N'%Lima%';
+```
+
+##### N.º 2: INNER JOIN
+
+- **Objetivo dentro de SolarPulse:** Mostrar los paneles asociados a cada instalación.
+- **Justificación de validación:** Relaciona mediante clave foránea cada planta o residencia con el inventario físico de módulos fotovoltaicos instalados en ella.
+
+```sql
+SELECT *
+FROM Instalacion i
+INNER JOIN Panel_Solar p
+    ON p.id_instalacion = i.id_instalacion;
+```
+
+##### N.º 3: LEFT JOIN
+
+- **Objetivo dentro de SolarPulse:** Identificar paneles que todavía no tienen sensores asociados.
+- **Justificación de validación:** Detecta módulos fotovoltaicos registrados en el sistema a los que aún falta instalarles o vincularles su nodo de telemetría IoT (id_sensor_iot IS NULL).
+
+```sql
+SELECT *
+FROM Panel_Solar p
+LEFT JOIN Sensor_iot s
+    ON s.id_panel_solar = p.id_panel_solar
+WHERE s.id_sensor_iot IS NULL;
+```
+
+##### N.º 4: GROUP BY + COUNT
+
+- **Objetivo dentro de SolarPulse:** Contabilizar los paneles registrados por instalación.
+- **Justificación de validación:** Resume el tamaño del parque solar de cada sede mediante agregación, incluyendo instalaciones recién creadas que aún tengan 0 paneles gracias al uso de LEFT JOIN.
+
+```sql
+SELECT i.nombre,
+       COUNT(p.id_panel_solar) AS total_paneles
+FROM Instalacion i
+LEFT JOIN Panel_Solar p
+    ON p.id_instalacion = i.id_instalacion
+GROUP BY i.id_instalacion, i.nombre;
+```
+
+##### N.º 5: GROUP BY + HAVING
+
+- **Objetivo dentro de SolarPulse:** Mostrar instalaciones que superan una cantidad determinada de incidencias.
+- **Justificación de validación:** Filtra sobre datos agrupados para identificar plantas críticas con alta recurrencia de fallas operativas (más de 3 incidencias acumuladas).
+
+```sql
+SELECT i.nombre,
+       COUNT(*) AS total_incidencias
+FROM Instalacion i
+JOIN vw_Incidencia_Instalacion v
+    ON v.id_instalacion = i.id_instalacion
+GROUP BY i.id_instalacion, i.nombre
+HAVING COUNT(*) > 3;
+```
+
+##### N.º 6: Subconsulta escalar
+
+- **Objetivo dentro de SolarPulse:** Obtener mediciones superiores al promedio general de temperatura.
+- **Justificación de validación:** Evalúa dinámicamente la media térmica histórica de todas las celdas y aísla las lecturas que están por encima de lo habitual para prevenir sobrecalentamientos.
+
+```sql
+SELECT *
+FROM Medicion
+WHERE temperatura_celda_c >
+      (SELECT AVG(temperatura_celda_c) FROM Medicion);
+```
+
+##### N.º 7: EXISTS / NOT EXISTS
+
+- **Objetivo dentro de SolarPulse:** Encontrar instalaciones que tienen o no tienen incidencias.
+- **Justificación de validación:** Separa eficientemente las instalaciones que han presentado eventos de falla de aquellas que mantienen operación continua sin incidentes reportados.
+
+```sql
+-- Instalaciones que sí registran incidencias
+SELECT *
+FROM Instalacion i
+WHERE EXISTS (
+    SELECT 1
+    FROM vw_Incidencia_Instalacion v
+    WHERE v.id_instalacion = i.id_instalacion
+);
+
+-- Instalaciones sin ninguna incidencia registrada
+SELECT *
+FROM Instalacion i
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM vw_Incidencia_Instalacion v
+    WHERE v.id_instalacion = i.id_instalacion
+);
+```
+
+##### N.º 8: TOP + ORDER BY
+
+- **Objetivo dentro de SolarPulse:** Consultar los paneles con mayor temperatura registrada.
+- **Justificación de validación:** Ordena de mayor a menor las lecturas térmicas y extrae el ranking de los 10 registros más calientes para priorizar inspecciones de termografía.
+
+```sql
+SELECT TOP 10 *
+FROM Panel_Solar p
+JOIN Sensor_iot s
+    ON s.id_panel_solar = p.id_panel_solar
+JOIN Medicion m
+    ON m.id_sensor_iot = s.id_sensor_iot
+ORDER BY m.temperatura_celda_c DESC;
+```
+
+##### N.º 9: UNION
+
+- **Objetivo dentro de SolarPulse:** Unificar registros de incidencias y alertas, si ambas entidades están separadas.
+- **Justificación de validación:** Consolida en una sola bandeja cronológica de auditoría tanto las alertas automáticas emitidas por los sensores como los tickets de incidencia abiertos.
+
+```sql
+SELECT 'Incidencia' AS origen,
+       id_incidencia AS id,
+       titulo AS detalle,
+       fecha_apertura AS fecha
+FROM Incidencia
+UNION
+SELECT 'Alerta',
+       id_alerta,
+       mensaje,
+       fecha_generacion
+FROM Alerta;
+```
+
+##### N.º 10: CASE
+
+- **Objetivo dentro de SolarPulse:** Clasificar mediciones según niveles de temperatura o rendimiento.
+- **Justificación de validación:** Transforma valores numéricos crudos de telemetría (temperatura_celda_c) en etiquetas de estado operativo (Normal, Alta, Crítica) comprensibles en el dashboard.
+
+```sql
+SELECT *,
+       CASE
+           WHEN temperatura_celda_c IS NULL THEN 'Sin dato'
+           WHEN temperatura_celda_c < 50 THEN 'Normal'
+           WHEN temperatura_celda_c < 70 THEN 'Alta'
+           ELSE 'Crítica'
+       END AS nivel_temperatura
+FROM Medicion;
+```
+
+##### N.º 11: Funciones de agregación
+
+- **Objetivo dentro de SolarPulse:** Calcular generación promedio, máxima y mínima por instalación.
+- **Justificación de validación:** Calcula la potencia eléctrica instantánea (P=VI) a partir del voltaje y corriente de los sensores, obteniendo los indicadores clave de rendimiento energético por sede.
+
+```sql
+SELECT i.nombre,
+       AVG(m.voltaje_v * m.corriente_a) AS potencia_prom,
+       MAX(m.voltaje_v * m.corriente_a) AS potencia_max,
+       MIN(m.voltaje_v * m.corriente_a) AS potencia_min
+FROM Instalacion i
+JOIN Panel_Solar p
+    ON p.id_instalacion = i.id_instalacion
+JOIN Sensor_iot s
+    ON s.id_panel_solar = p.id_panel_solar
+JOIN Medicion m
+    ON m.id_sensor_iot = s.id_sensor_iot
+GROUP BY i.id_instalacion, i.nombre;
+```
+
+##### N.º 12: Procedimiento almacenado
+
+- **Objetivo dentro de SolarPulse:** Consultar el historial de mediciones de una instalación mediante un parámetro.
+- **Justificación de validación:** Encapsula la consulta de trazabilidad energética permitiendo al backend solicitar todas las lecturas de cualquier sede enviando únicamente su @id_instalacion.
+
+```sql
+CREATE PROCEDURE sp_historial_mediciones
+    @id_instalacion INT
+AS
+SELECT *
+FROM Medicion m
+JOIN Sensor_iot s
+    ON s.id_sensor_iot = m.id_sensor_iot
+JOIN Panel_Solar p
+    ON p.id_panel_solar = s.id_panel_solar
+WHERE p.id_instalacion = @id_instalacion
+ORDER BY m.timestamp_registro DESC;
+
+GO
+
+EXEC sp_historial_mediciones 1;
+```
+
+##### N.º 13: Procedimiento con HAVING y subconsultas
+
+- **Objetivo dentro de SolarPulse:** Generar un reporte de instalaciones con mayor número de incidencias.
+- **Justificación de validación:** Automatiza el reporte gerencial comparando el total de fallas de cada instalación contra el promedio general de incidencias de toda la red monitoreada.
+
+```sql
+CREATE PROCEDURE sp_reporte_instalaciones_incidencias
+AS
+SELECT i.nombre,
+       COUNT(*) AS total_incidencias
+FROM Instalacion i
+JOIN vw_Incidencia_Instalacion v
+    ON v.id_instalacion = i.id_instalacion
+GROUP BY i.id_instalacion, i.nombre
+HAVING COUNT(*) >= (
+    SELECT AVG(CAST(t.c AS DECIMAL(10,2)))
+    FROM (
+        SELECT COUNT(*) AS c
+        FROM vw_Incidencia_Instalacion
+        GROUP BY id_instalacion
+    ) AS t
+)
+ORDER BY total_incidencias DESC;
+
+GO
+
+EXEC sp_reporte_instalaciones_incidencias;
+```
+
+##### N.º 14: Procedimiento con IF-ELSE y TRY-CATCH
+
+- **Objetivo dentro de SolarPulse:** Validar una orden de mantenimiento antes de registrarla.
+- **Justificación de validación:** Garantiza las reglas de negocio antes de insertar la orden: verifica que la incidencia exista y no esté resuelta/cerrada, y comprueba que el técnico asignado esté activo, capturando cualquier excepción con TRY-CATCH.
+
+```sql
+CREATE PROCEDURE sp_registrar_orden_mantenimiento
+AS
+BEGIN TRY
+    IF NOT EXISTS (
+        SELECT 1
+        FROM Incidencia
+        WHERE id_incidencia = 1
+          AND estado NOT IN ('Resuelta', 'Cerrada')
+    )
+        THROW 50001, 'Incidencia inexistente o cerrada.', 1;
+    ELSE IF NOT EXISTS (
+        SELECT 1
+        FROM Tecnico
+        WHERE id_tecnico = 1
+          AND disponibilidad <> 'De baja'
+    )
+        THROW 50002, 'Técnico inexistente o de baja.', 1;
+    ELSE
+        INSERT INTO Orden_mantenimiento (
+            tipo_mantenimiento,
+            fecha_programada,
+            id_incidencia,
+            id_tecnico
+        )
+        VALUES (
+            'Correctivo',
+            GETDATE(),
+            1,
+            1
+        );
+END TRY
+BEGIN CATCH
+    SELECT ERROR_MESSAGE() AS error;
+END CATCH;
+
+GO
+
+EXEC sp_registrar_orden_mantenimiento;
+```
+
+##### N.º 15: Función definida por el usuario
+
+- **Objetivo dentro de SolarPulse:** Calcular el rendimiento o porcentaje de eficiencia de un panel.
+- **Justificación de validación:** Implementa una función de tabla en línea que contrasta la potencia real generada (VI) frente a la potencia teórica esperada según la ficha técnica del modelo (potencia_nominal_w) y la irradiancia solar recibida (irradiancia_w_m2).
+
+```sql
+CREATE FUNCTION fn_eficiencia_panel()
+RETURNS TABLE
+AS
+RETURN (
+    SELECT p.id_panel_solar,
+           p.codigo_serie,
+           CAST(
+               100.0 * SUM(m.voltaje_v * m.corriente_a)
+               / NULLIF(
+                   SUM(
+                       mp.potencia_nominal_w
+                       * m.irradiancia_w_m2 / 1000.0
+                   ),
+                   0
+                 ) AS DECIMAL(6,2)
+           ) AS eficiencia_pct
+    FROM Panel_Solar p
+    JOIN Modelo_panel mp
+        ON mp.id_modelo_panel = p.id_modelo_panel
+    JOIN Sensor_iot s
+        ON s.id_panel_solar = p.id_panel_solar
+    JOIN Medicion m
+        ON m.id_sensor_iot = s.id_sensor_iot
+    WHERE m.irradiancia_w_m2 > 0
+    GROUP BY p.id_panel_solar, p.codigo_serie
+);
+
+GO
+
+SELECT *
+FROM dbo.fn_eficiencia_panel();
+```
+
+##### N.º 16: Trigger
+
+- **Objetivo dentro de SolarPulse:** Registrar en una tabla histórica los cambios de estado de una incidencia.
+- **Justificación de validación:** Audita automáticamente cada transición de estado de un ticket (por ejemplo, de Abierta a En diagnostico), guardando el estado anterior, el nuevo y la marca de tiempo exacta sin intervención manual.
+
+```sql
+SELECT TOP 0
+       id_incidencia,
+       estado AS estado_anterior,
+       estado AS estado_nuevo,
+       GETDATE() AS fecha_cambio
+INTO Historial_estado_incidencia
+FROM Incidencia;
+
+GO
+
+CREATE TRIGGER trg_incidencia_cambio_estado
+ON Incidencia
+AFTER UPDATE
+AS
+INSERT INTO Historial_estado_incidencia
+SELECT i.id_incidencia,
+       d.estado,
+       i.estado,
+       GETDATE()
+FROM inserted i
+JOIN deleted d
+    ON d.id_incidencia = i.id_incidencia
+WHERE i.estado <> d.estado;
+
+GO
+
+UPDATE Incidencia
+SET estado = 'En diagnostico'
+WHERE id_incidencia = 1;
+```
+
+##### N.º 17: Transacción
+
+- **Objetivo dentro de SolarPulse:** Registrar una actividad de mantenimiento y sus repuestos; confirmar o revertir los cambios.
+- **Justificación de validación:** Asegura la atomicidad (ACID) en las operaciones de campo: registra la tarea del técnico, agrega el repuesto al presupuesto de la orden y descuenta el inventario en Repuesto como una sola unidad lógica; si algún paso falla, ROLLBACK revierte todo para no descuadrar el stock.
+
+```sql
+BEGIN TRY
+    BEGIN TRANSACTION;
+
+    INSERT INTO Actividad_mantenimiento (
+        descripcion_tarea,
+        tiempo_estimado_min,
+        id_orden_manten,
+        id_tecnico
+    )
+    VALUES (
+        N'Reemplazo de componente',
+        60,
+        1,
+        1
+    );
+
+    INSERT INTO Detalle_presupuesto (
+        cantidad,
+        precio_unitario,
+        id_orden_manten,
+        id_repuesto
+    )
+    SELECT 2,
+           costo_unitario_estandar,
+           1,
+           id_repuesto
+    FROM Repuesto
+    WHERE id_repuesto = 1;
+
+    UPDATE Repuesto
+    SET stock_actual = stock_actual - 2
+    WHERE id_repuesto = 1;
+
+    COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+    ROLLBACK TRANSACTION;
+    SELECT ERROR_MESSAGE() AS error;
+END CATCH;
+
+GO
+```
+
+##### N.º 18: Índices y análisis de rendimiento
+
+- **Objetivo dentro de SolarPulse:** Optimizar una consulta frecuente de mediciones y comparar su plan de ejecución.
+- **Justificación de validación:** Dado que la tabla Medicion almacena series temporales de alta frecuencia (BIGINT), la creación del índice no agrupado IX_Medicion_sensor_fecha con columnas incluidas (INCLUDE) evita el escaneo completo de tabla (Clustered Index Scan) y permite resolver las búsquedas por rango de fechas mediante un Index Seek directo.
+
+```sql
+-- ANTES (activa el plan de ejecución real con Ctrl+M y compara)
+SELECT *
+FROM Medicion
+WHERE id_sensor_iot = 1
+  AND timestamp_registro
+      BETWEEN '2026-01-01' AND '2026-01-31'
+ORDER BY timestamp_registro;
+
+-- CREACIÓN DEL ÍNDICE
+CREATE NONCLUSTERED INDEX IX_Medicion_sensor_fecha
+ON Medicion (
+    id_sensor_iot,
+    timestamp_registro
+)
+INCLUDE (
+    voltaje_v,
+    corriente_a,
+    temperatura_celda_c,
+    irradiancia_w_m2
+);
+
+-- DESPUÉS
+SELECT *
+FROM Medicion
+WHERE id_sensor_iot = 1
+  AND timestamp_registro
+      BETWEEN '2026-01-01' AND '2026-01-31'
+ORDER BY timestamp_registro;
+
+GO
+```
 
 ### 4.4.2. Consultas para la base de datos no relacional
 
+
+Las siguientes consultas corresponden a operaciones implementadas en MongoDB para validar los patrones de modelado documental y la capacidad de recuperación de información de SolarPulse IoT.
+
+#### Patrón Embebido (Embedding)
+
+- **Objetivo:** Consultar las instalaciones filtrando directamente dentro del arreglo embebido `paneles` para encontrar aquellos módulos que tengan una orientación `"Norte"` y un estado `"Óptimo"`.
+
+**SCRIPT DE CONSULTA REALIZADO**
+
+```javascript
+// Completar con el script ejecutado en MongoDB.
+```
+
+**RESULTADO OBTENIDO**
+
+<!-- Completar con el resultado obtenido de la ejecución. -->
+
+#### Patrón Referencia (Referencing)
+
+- **Objetivo:** Consultar los usuarios del sistema y utilizar `$lookup` para traer dinámicamente los datos completos del cliente al que hacen referencia mediante `cliente_id`.
+
+**SCRIPT DE CONSULTA REALIZADO**
+
+```javascript
+// Completar con el script ejecutado en MongoDB.
+```
+
+**RESULTADO OBTENIDO**
+
+<!-- Completar con el resultado obtenido de la ejecución. -->
+
+#### Patrón Referencia Extendida (Extended Reference)
+
+- **Objetivo:** Consultar las instalaciones aprovechando el campo duplicado `cliente` (`cliente_id` y `razon_social`) embebido directamente en la colección, evitando realizar un `$lookup` costoso hacia la colección de clientes.
+
+**SCRIPT DE CONSULTA REALIZADO**
+
+```javascript
+// Completar con el script ejecutado en MongoDB.
+```
+
+**RESULTADO OBTENIDO**
+
+<!-- Completar con el resultado obtenido de la ejecución. -->
+
+#### Patrón Subconjunto (Subset)
+
+- **Objetivo:** Consultar aquellas instalaciones que contienen alertas dentro de su arreglo acotado `alertas_recientes`, el cual limita el historial a los elementos más relevantes en el documento principal, filtrando específicamente las que tengan estado `"No leida"`.
+
+**SCRIPT DE CONSULTA REALIZADO**
+
+```javascript
+// Completar con el script ejecutado en MongoDB.
+```
+
+**RESULTADO OBTENIDO**
+
+<!-- Completar con el resultado obtenido de la ejecución. -->
+
+#### Consulta con Bucket Pattern ($unwind)
+
+- **Objetivo:** Desglosar el arreglo de lecturas de la colección de mediciones para analizar de forma individual los valores de voltaje y temperatura de celda.
+
+**SCRIPT DE CONSULTA REALIZADO**
+
+```javascript
+// Completar con el script ejecutado en MongoDB.
+```
+
+**RESULTADO OBTENIDO**
+
+<!-- Completar con el resultado obtenido de la ejecución. -->
+
+#### Consulta de agregación con agrupación ($group)
+
+- **Objetivo:** Calcular el costo total promedio y máximo de las órdenes de mantenimiento registradas en el sistema.
+
+**SCRIPT DE CONSULTA REALIZADO**
+
+```javascript
+// Completar con el script ejecutado en MongoDB.
+```
+
+**RESULTADO OBTENIDO**
+
+<!-- Completar con el resultado obtenido de la ejecución. -->
+
+#### Consulta con operadores lógicos ($or)
+
+- **Objetivo:** Buscar incidencias que sigan con estado `"Abierta"` y cuya prioridad sea de nivel `"Alta"` o `"Urgente"`.
+
+**SCRIPT DE CONSULTA REALIZADO**
+
+```javascript
+// Completar con el script ejecutado en MongoDB.
+```
+
+**RESULTADO OBTENIDO**
+
+<!-- Completar con el resultado obtenido de la ejecución. -->
+
+#### Consulta con proyección y ordenamiento (sort)
+
+- **Objetivo:** Listar el tipo de tarifa y su costo por kWh, ordenadas de mayor a menor costo.
+
+**SCRIPT DE CONSULTA REALIZADO**
+
+```javascript
+// Completar con el script ejecutado en MongoDB.
+```
+
+**RESULTADO OBTENIDO**
+
+<!-- Completar con el resultado obtenido de la ejecución. -->
+
+#### Consulta de conteo total (countDocuments)
+
+- **Objetivo:** Contar la cantidad total de clientes registrados en el sistema.
+
+**SCRIPT DE CONSULTA REALIZADO**
+
+```javascript
+// Completar con el script ejecutado en MongoDB.
+```
+
+**RESULTADO OBTENIDO**
+
+<!-- Completar con el resultado obtenido de la ejecución. -->
+
+#### Consulta por coincidencia en objetos embebidos
+
+- **Objetivo:** Consultar los usuarios del sistema que posean el rol de `"Administrador"` consultando directamente el objeto embebido `rol`.
+
+**SCRIPT DE CONSULTA REALIZADO**
+
+```javascript
+// Completar con el script ejecutado en MongoDB.
+```
+
+**RESULTADO OBTENIDO**
+
+<!-- Completar con el resultado obtenido de la ejecución. -->
 
 
 # CONCLUSIONES
@@ -1417,7 +4797,10 @@ Elección estratégica de Microsoft SQL Server: La selección de SQL Server como
 | Sección | Características del video | Sobre el contenido | Integración y entrega |
 | ------- | ------------------------- | ------------------ | --------------------- |
 | Entrevistas | <li>Cantidad de videos: 3 <li>Nomenclatura: [upc-pre-202610-1asi0787-15869-Heliosync_Technologie-needfinding-TP1](https://upcedupe-my.sharepoint.com/:v:/g/personal/u20211a574_upc_edu_pe/IQB2TKHHgd5SS7smgDcl8_gSAbugOzUkHHmCIoapTCI5cXs?e=P21PLo&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D) <li>Formato: .mp4 <li>Duración: 17 minutos y 20 segundos. | Se realizó la captura de contenido audiovisual para recopilar los datos o información pertinente necesaria para el desarrollo de nuestra solución de SolarPulse IoT, con la información conseguida de las entrevistas nuestros segmentos objetivos logramos definir y completar nuestra base de datos conforme a las necesidades y requisitos de los usuarios.| Subir el video en YouTube con enlace privado. Incluir en el informe screenshot del video con enlace al mismo. Incluir redacción de introducción a la sección y análisis de cada entrevista, así como el análisis general donde se identifican las variables y los valores representativos a nivel objetivo y subjetivo que servirán de base para la definición de los User Persona. |
-| Expo TP1 | <li> Cantidad de videos: 1 <li>Nomenclatura: [upc-pre-202610-1asi0787-15869-Heliosync_Technologie-expo-TP1](https://youtu.be/bYYYLSt_CNA) <li>Formato: .mp4 <li>Duración: 7 minutos y 57 segundos | La exposición abarca una descripción general de la idea de negocio propuesta, el modelo conceptual (entidades y relaciones), el modelo lógico resultante y el modelo físico implementado, incluyendo tablas y columnas definidas, claves primarias y foráneas, y restricciones básicas aplicadas como NOT NULL, UNIQUE, CHECK y DEFAULT. | Subir el video en YouTube con enlace privado. |
+| Expo TP1 | <li> Cantidad de videos: 1 <li>Nomenclatura: [upc-pre-202610-1asi0787-15869-Heliosync_Technologie-expo-TP1](https://youtu.be/bYYYLSt_CNA) <li>Formato: .mp4 <li>Duración: 7 minutos y 57 segundos. | La exposición abarca una descripción general de la idea de negocio propuesta, el modelo conceptual (entidades y relaciones), el modelo lógico resultante y el modelo físico implementado, incluyendo tablas y columnas definidas, claves primarias y foráneas, y restricciones básicas aplicadas como NOT NULL, UNIQUE, CHECK y DEFAULT. | Subir el video en YouTube con enlace privado. |
+| About the team | <li> Cantidad de videos: 1 <li>Nomenclatura: [upc-pre-202610-1asi0787-15869-Heliosync_Technologie-expo-TP1](https://youtu.be/bYYYLSt_CNA) <li>Formato: .mp4 <li>Duración: 7 minutos y 57 segundos. | Video que resume el proceso de trabajo realizado, incluyendo escenas de sesiones de trabajo real del equipo, complementando con narración (voz en off) del proceso, junto con el testimonio de cada participante describiendo actividades realizadas y logro de outcomes desarrollo de competencias alcanzados. | Subir el video en YouTube con enlace privado. Incluir redacción de introducción a la sección, resumiendo el proceso de trabajo y los logros alcanzados por los miembros del equipo. |
+
+
 
 - **Anexo 2. Visualización de los proyectos realizados en GitHub que se van a utilizar.**
 
@@ -1431,8 +4814,6 @@ Link de los Diagramas: [Diagramas de modelado de base de datos](https://github.c
 
 Imagen referencial:
 
-![ScreenShot_Repositorio_DiagramaERD](assets/Chapter-4/DiagramasERD.png)
-
-
+![ScreenShot_Repositorio_DiagramaERD](assets/Chapter-4/Diagramas_base_datos.png)
 
 
